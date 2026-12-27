@@ -16,5 +16,9 @@
     "Device_Mobility": 4920,
     "Human_Shadowing": 3487,
     "Confirmed_Jamming": 3120
-  }
+  },
+  "stratified_by": [
+    "label",
+    "jammer_type"
+  ]
 }

@@ -1,12 +1,14 @@
 {
   "test_rows": 2351,
   "test_scenarios": 24,
+  "uses_raw_rssi": false,
+  "causal_window_s": 3.0,
   "rssi_threshold_dbm": -48.0,
   "tiers": {
     "Tier 1: RSSI Threshold": {
-      "accuracy": 0.1446193109315185,
-      "macro_f1": 0.06597993875939966,
-      "jamming_recall": 0.7041666666666667,
+      "accuracy": 0.2050191407911527,
+      "macro_f1": 0.08867238877815292,
+      "jamming_recall": 1.0,
       "fpr_normal": 0.9972222222222222,
       "fpr_mobility": 0.8875,
       "fpr_human_shadowing": 0.9930394431554525,
@@ -31,10 +33,10 @@
           428
         ],
         [
-          142,
           0,
           0,
-          338
+          0,
+          480
         ]
       ],
       "class_names": [
@@ -44,44 +46,50 @@
         "Confirmed_Jamming"
       ],
       "threshold_dbm": -48.0,
+      "per_jammer_type_recall": {
+        "constant": 1.0,
+        "periodic": 1.0,
+        "reactive": 1.0,
+        "sweeping": 1.0
+      },
       "latency": {
-        "mean_ms": 0.0003978000108872948,
-        "p95_ms": 0.0005592499974227393,
-        "max_ms": 0.007437000022036955
+        "mean_ms": 0.000353224995706114,
+        "p95_ms": 0.00040519983031117547,
+        "max_ms": 0.0011619999895629007
       }
     },
-    "Tier 2: RF-Only ML (random_forest)": {
-      "accuracy": 0.4189706507868992,
-      "macro_f1": 0.2986717758557067,
-      "jamming_recall": 0.5708333333333333,
-      "fpr_normal": 0.0125,
-      "fpr_mobility": 0.05,
-      "fpr_human_shadowing": 0.027842227378190254,
-      "fpr_mobility_and_shadowing": 0.04170286707211121,
+    "Tier 2: RF-Only ML (pytorch_mlp_onnx)": {
+      "accuracy": 0.5104210974053595,
+      "macro_f1": 0.3887359933145573,
+      "jamming_recall": 1.0,
+      "fpr_normal": 0.0,
+      "fpr_mobility": 0.001388888888888889,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0008688097306689834,
       "confusion_matrix": [
         [
-          711,
+          720,
           0,
           0,
-          9
+          0
         ],
         [
-          684,
+          719,
           0,
           0,
-          36
+          1
         ],
         [
-          419,
+          431,
           0,
           0,
-          12
+          0
         ],
         [
-          206,
           0,
           0,
-          274
+          0,
+          480
         ]
       ],
       "class_names": [
@@ -90,27 +98,33 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "stage1_model": "random_forest",
+      "stage1_model": "pytorch_mlp_onnx",
+      "per_jammer_type_recall": {
+        "constant": 1.0,
+        "periodic": 1.0,
+        "reactive": 1.0,
+        "sweeping": 1.0
+      },
       "latency": {
-        "mean_ms": 10.640020965015538,
-        "p95_ms": 12.981465049915624,
-        "max_ms": 20.386780000080762
+        "mean_ms": 0.5777800899932117,
+        "p95_ms": 1.0963807498455929,
+        "max_ms": 5.05918000044403
       }
     },
-    "Tier 3A: Track A Multimodal (lightgbm)": {
-      "accuracy": 0.9485325393449596,
-      "macro_f1": 0.9451545229765532,
-      "jamming_recall": 0.76875,
-      "fpr_normal": 0.013888888888888888,
+    "Tier 3A: Track A Multimodal (pytorch_mlp_onnx)": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          710,
+          720,
           0,
           0,
-          10
+          0
         ],
         [
           0,
@@ -125,10 +139,10 @@
           0
         ],
         [
-          111,
           0,
           0,
-          369
+          0,
+          480
         ]
       ],
       "class_names": [
@@ -137,45 +151,51 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "track_a_model": "lightgbm",
+      "track_a_model": "pytorch_mlp_onnx",
+      "per_jammer_type_recall": {
+        "constant": 1.0,
+        "periodic": 1.0,
+        "reactive": 1.0,
+        "sweeping": 1.0
+      },
       "latency": {
-        "mean_ms": 1.2503887849948114,
-        "p95_ms": 1.511397450212825,
-        "max_ms": 2.8391719997671316
+        "mean_ms": 0.5019862050016854,
+        "p95_ms": 0.6421533997809084,
+        "max_ms": 7.398709999961284
       }
     },
     "Tier 3B: Track B Hybrid (RF+Gate)": {
-      "accuracy": 0.4193960017014037,
-      "macro_f1": 0.3243185003887784,
-      "jamming_recall": 0.47291666666666665,
-      "fpr_normal": 0.0125,
+      "accuracy": 0.48702679710761376,
+      "macro_f1": 0.3742028946084277,
+      "jamming_recall": 0.8833333333333333,
+      "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          711,
+          720,
           0,
-          0,
-          9
-        ],
-        [
-          684,
-          36,
           0,
           0
         ],
         [
-          419,
+          719,
+          1,
           0,
-          12,
           0
         ],
         [
-          206,
+          431,
           0,
-          47,
-          227
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          56,
+          424
         ]
       ],
       "class_names": [
@@ -184,14 +204,107 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "stage1_model": "random_forest",
-      "eeprom_events_logged": 5,
-      "channel_hops_executed": 5,
+      "stage1_model": "pytorch_mlp_onnx",
+      "per_jammer_type_recall": {
+        "constant": 0.8833333333333333,
+        "periodic": 0.8833333333333333,
+        "reactive": 0.8833333333333333,
+        "sweeping": 0.8833333333333333
+      },
+      "eeprom_events_logged": 8,
+      "eeprom_chain_valid": true,
+      "channel_hops_executed": 8,
       "latency": {
-        "mean_ms": 10.449730535024173,
-        "p95_ms": 12.802566600089447,
-        "max_ms": 17.706024999824876
+        "mean_ms": 0.36846921498863594,
+        "p95_ms": 0.4267871502179332,
+        "max_ms": 0.597384999764472
       }
+    }
+  },
+  "jammer_type_classifier": {
+    "features": [
+      "rssi_drop_db",
+      "noise_rise_db",
+      "snr_drop_db",
+      "rssi_rolling_std",
+      "packet_retry_rate",
+      "pdr",
+      "jitter_ms",
+      "snr_drop_mean_3s",
+      "snr_drop_std_3s",
+      "snr_drop_min_3s",
+      "snr_drop_max_3s",
+      "snr_drop_p90_3s",
+      "noise_rise_mean_3s",
+      "noise_rise_max_3s",
+      "noise_rise_p90_3s",
+      "retry_mean_3s",
+      "retry_max_3s",
+      "retry_p90_3s",
+      "pdr_min_3s",
+      "jitter_max_3s",
+      "rf_burst_duty_3s",
+      "noise_rise_min_3s",
+      "noise_rise_std_3s",
+      "noise_rise_iqr_3s",
+      "noise_rise_cv_3s",
+      "noise_rise_diff_abs_mean_3s",
+      "noise_rise_diff_max_3s",
+      "noise_rise_zero_frac_3s",
+      "retry_std_3s",
+      "snr_drop_diff_abs_mean_3s"
+    ],
+    "classes": [
+      "constant",
+      "periodic",
+      "reactive",
+      "sweeping"
+    ],
+    "test_rows": 480,
+    "test_counts": {
+      "constant": 120,
+      "periodic": 120,
+      "reactive": 120,
+      "sweeping": 120
+    },
+    "accuracy": 0.7354166666666667,
+    "macro_f1": 0.6448110026619344,
+    "per_jammer_type_recall": {
+      "constant": 1.0,
+      "periodic": 1.0,
+      "reactive": 0.9416666666666667,
+      "sweeping": 0.0
+    },
+    "confusion_matrix": [
+      [
+        120,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        120,
+        0,
+        0
+      ],
+      [
+        5,
+        2,
+        113,
+        0
+      ],
+      [
+        0,
+        103,
+        17,
+        0
+      ]
+    ],
+    "latency": {
+      "mean_ms": 1.3234622099912485,
+      "p95_ms": 1.7323395498806349,
+      "max_ms": 4.633939000086684
     }
   },
   "pir_timeout_anti_evasion_test": {
@@ -200,6 +313,23 @@
     "pir_timeout_override_flag": true,
     "channel_after_hop": 11,
     "eeprom_records_written": 1,
+    "eeprom_chain_valid": true,
+    "bad_idx": -1,
+    "passed": true
+  },
+  "mobility_override_test": {
+    "benign_motion_fade_suppressed": true,
+    "jamming_during_motion_confirmed": true,
+    "adaptive_channel_selected": 6,
+    "eeprom_mobility_override_flag": true,
+    "eeprom_chain_valid": true,
+    "passed": true
+  },
+  "eeprom_hash_chain_tamper_test": {
+    "records_written": 3,
+    "valid_before_tamper": true,
+    "valid_after_tamper": false,
+    "detected_tampered_index": 1,
     "passed": true
   }
 }

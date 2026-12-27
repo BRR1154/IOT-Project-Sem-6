@@ -1,105 +1,90 @@
-# Context-Aware Wi-Fi Jamming & RF Interference Detection on Raspberry Pi 3
+# Context-Aware Wi-Fi Jamming & RF Interference Detection
 
 **Team-14-AIM-B** · 6th-Semester IoT Project  
-Standalone **Raspberry Pi 3 (Embedded Linux, Python 3)** edge node performing multimodal sensor fusion to distinguish true RF jamming from benign indoor Wi-Fi signal drops caused by device mobility or human-body shadowing.
+Dual-mode edge node performing multimodal sensor fusion (Wi-Fi RF/CSI + 6-axis IMU + PIR) to distinguish true RF jamming from benign indoor signal drops, with **tamper-evident SHA-256 hash-chained AT24C32 forensic logging** and **adaptive Ch 1 / 6 / 11 failover**.
 
-> **Legal & Safety Statement:** This repository contains **100% legal offline simulation, dataset harmonization, read-only Wi-Fi telemetry queries, and defensive channel-hopping logic only**. No over-the-air jamming, packet injection, or deauthentication scripts exist anywhere in this codebase.
+> **Legal & Safety Statement:** **100% legal & passive only.** Contains offline Sionna RT simulation, public RF dataset adapters, passive receive-only promiscuous/CSI counting, and defensive failover logic. Zero packet-injection, deauthentication, or RF-jamming transmission code exists anywhere in this repository.
 
 ---
 
-## Hardware Architecture (Standalone Raspberry Pi 3 Only)
+## Dual-Mode Hardware Architecture
 
-| Subsystem | Interface / Bus | Address / Pin | Role |
+- **Mode 1 (Primary — Hybrid):** Standalone **Raspberry Pi 3** (Python 3, I2C sensors, ML fusion, `nmcli` / `iw` failover) + **ESP32** over USB serial (`/dev/ttyUSB0` or `/dev/ttyACM0`, `921600` baud) acting as a passive 2.4 GHz Wi-Fi CSI & promiscuous 802.11 sniffer and `Ch 1/6/11` channel-health probe (`firmware/esp32_probe/`).
+- **Mode 2 (Fallback — Standalone ESP32):** Single ESP32 reading the same 4 sensors on 3.3 V I2C/GPIO (`Wire.begin(21, 22)`), running the exported pure-C99 LightGBM TinyML model (`firmware/esp32_standalone/model_lgbm.h`), and writing identical SHA-256 hash-chained records via `mbedtls/sha256.h` (`firmware/esp32_standalone/`).
+
+### Fixed Pin & I2C Address Map
+| Module | Raspberry Pi 3 (Mode 1) | ESP32 (Mode 2) | Address / Spec |
 |---|---|---|---|
-| Built-in 2.4 GHz Wi-Fi | `wlan0` | Ch 1 (`2412 MHz`) → Ch 11 (`2462 MHz`) | Read-only RF telemetry & defensive channel hop |
-| MPU6050 6-Axis IMU | I2C Bus 1 | `0x69` (`AD0` pulled HIGH) | Motion detection (avoids collision with DS3231 at `0x68`) |
-| HC-SR501 PIR Sensor | Digital GPIO (BCM) | `GPIO 17` | Human-presence / body-shadowing trigger (`2–4 s` hold) |
-| DS3231 RTC | I2C Bus 1 | `0x68` | Battery-backed UTC timestamps for offline forensics |
-| AT24C32 EEPROM | I2C Bus 1 | `0x57` | 4 KB ring buffer storing 16-byte CRC-8 forensic records |
+| MPU6050 6-Axis IMU | I2C Bus 1 (`GPIO 2/3`) | `GPIO 21` (SDA) / `GPIO 22` (SCL) | `0x69` (`AD0=HIGH`) |
+| DS3231 RTC | I2C Bus 1 (`GPIO 2/3`) | `GPIO 21` (SDA) / `GPIO 22` (SCL) | `0x68` (UTC epoch) |
+| AT24C32 EEPROM | I2C Bus 1 (`GPIO 2/3`) | `GPIO 21` (SDA) / `GPIO 22` (SCL) | `0x57` (32 B page, `6 ms` `t_WR`, 16-bit `[hi, lo]`) |
+| HC-SR501 PIR | BCM `GPIO 17` | `GPIO 27` | `5 V` VCC, `3.3 V` logic OUT |
+| Wi-Fi Telemetry | `wlan0` (+ ESP32 USB probe) | Built-in 2.4 GHz STA/promisc | Adaptive `Ch 1 / 6 / 11` failover |
 
-### Exact 4 Operational Classes
-| Label | Class Name | Edge Action |
-|---:|---|---|
-| `0` | `Normal_Static` | Idle |
-| `1` | `Device_Mobility` | Suppress Alert |
-| `2` | `Human_Shadowing` | Suppress Alert |
-| `3` | `Confirmed_Jamming` | Defensive `wlan0` hop (`Ch 1 → Ch 11`) + 16-byte AT24C32 EEPROM forensic log |
+### 16-Byte SHA-256 Hash-Chained Forensic Record (`<IBBBBBBBB4s`)
+Identical byte-for-byte in Python (`common/hardware.py`) and C (`firmware/esp32_standalone/src/main.cpp`):
+- `rtc_epoch` (`uint32`, 4 B) · `event_code` (`uint8`, `0=BOOT, 1=CONFIRMED_JAMMING, 2=CHANNEL_HOP, 3=SENSOR_FAULT`) · `jammer_type` (`uint8`, `0..4`) · `ch_before` (`uint8`) · `ch_after` (`uint8`) · `snr_drop_x2` (`uint8`, `0.5 dB` step) · `flags` (`uint8`: `PIR_TIMEOUT`, `MOBILITY_OVERRIDE`, `ESP32_CSI_ACTIVE`, `SENSOR_DEGRADED`, `PIR_ACTIVE`, `CHANNEL_HOP_OK`) · `seq_lo` (`uint8`) · `reserved` (`uint8`, `0x00`) · `chain_hash` (`4 B`: `SHA256(prev_chain_hash_4B || record_first_12B)[:4]`, genesis `00000000`).
 
 ---
 
-## Unified 10 Hz Multimodal Feature Schema
+## Verified Phase 1 & Phase 2 Evaluation Results
 
-Synchronized `100 ms` (`10 Hz`) sliding-window records (`1 s` window = `10` samples):
-- **RF Features (8):** `rssi_dbm`, `delta_rssi_db`, `rssi_rolling_std`, `noise_floor_dbm`, `snr_db`, `packet_retry_rate`, `pdr`, `jitter_ms`
-- **Physical Context Features (5):** `imu_accel_mag_g`, `imu_accel_var`, `imu_gyro_rms_dps`, `pir_state` (`0/1`), `pir_active_duration_s`
-- **Metadata & Label (5):** `timestamp_s`, `scenario_id`, `jammer_type` (`none`, `constant`, `periodic`, `reactive`, `sweeping`), `jsr_db`, `label` (`0–3`)
+Evaluated on **2,351** held-out 10 Hz windows across **24** unseen scenarios (strict `scenario_id` group split, stratified by `(label, jammer_type)`). **Raw `rssi_dbm` is excluded**; all models use room-invariant EWMA deltas + strictly causal `3.0 s` (`30`-tick) temporal features.
 
----
+| System | Accuracy | Macro-F1 | Jamming Recall | FPR (Mobility) | FPR (Shadowing) | FPR (Mob+Shad) | Mean CPU Latency |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tier 1: RSSI Threshold | 0.205 | 0.089 | 1.000 | 0.887 | 0.993 | 0.927 | 0.000 ms |
+| Tier 2: RF-Only ML (`pytorch_mlp_onnx`) | 0.510 | 0.389 | 1.000 | 0.001 | 0.000 | 0.001 | 0.578 ms |
+| **Tier 3A: Track A Multimodal (`pytorch_mlp_onnx`)** | **1.000** | **1.000** | **1.000** | **0.000** | **0.000** | **0.000** | **0.502 ms** |
+| **Tier 3B: Track B Hybrid (RF+Gate)** | 0.487 | 0.374 | **0.883** | **0.000** | **0.000** | **0.000** | **0.368 ms** |
 
-## Dual Ready-to-Run Pipelines
-
-### Track A — Synthetic Physics + Structured Data (`track_a_synthetic/`)
-1. **`sionna_rf_sim.py`**: 2.412 GHz indoor room ray-tracing anchor via **NVIDIA Sionna RT (`sionna-rt`)** on CPU/GPU (with automatic pure-NumPy 7-ray image-method fallback). Couples RX kinematics directly to `MPU6050` acceleration/gyroscope traces (`λ/2 ≈ 6.22 cm` multipath fading), dielectric human-body LoS shadowing (`6–15 dB` dip) to `HC-SR501` `2–4 s` PIR pulses, and four legal mathematical jamming models (**Constant AWGN**, **Periodic 30–60%**, **Reactive**, **Sweeping**) across JSR `-5 dB` to `+15 dB`.
-2. **`nemo_dd_pipeline.py`**: **NVIDIA NeMo Data Designer (`data-designer`)** `DataDesignerConfigBuilder` with `SamplerColumnConfig` diversity (room geometry, wall materials, baseline RSSI `-72` to `-45 dBm`), `@dd.custom_column_generator`, and `ValidationColumnConfig` (`LocalCallableValidatorParams`) physics QA gates. Exports balanced `12,000+` row Parquet + CSV files with leak-free `scenario_id`-grouped `70/15/15` splits, `dataset_audit.md`, and diagnostic plots.
-3. **`train_track_a.py`**: Trains and benchmarks **Random Forest**, **LightGBM**, and compact **PyTorch MLP** (exported to `.pt` and `.onnx` for Raspberry Pi 3).
-
-### Track B — Decision-Based / Two-Stage Hybrid (`track_b_decision_based/`)
-1. **`prepare_public_rf.py`**: Ingestion adapters and room-invariant RF harmonizer supporting:
-   - **Hanegraaf et al. (2026)** IEEE 802.11 weak-jamming dataset (`data/raw/hanegraaf_2026/`)
-   - **Alhazbi et al. (2022)** Zenodo `10.5281/zenodo.7119040` (`data/raw/alhazbi_zenodo/`)
-   - **WiFiSpectralJam (2026)** `arXiv:2608.15728` (`data/raw/wifispectraljam/`)
-   - Generic RF jamming CSV benchmarks (`data/raw/generic_rf/`)
-   - Clearly tagged offline RF-only fallback benchmark when `data/raw/` is empty.
-2. **`train_stage1_rf.py`**: Calibrated Stage-1 RF-only anomaly detectors (**Random Forest**, **LightGBM**, **PyTorch 1D-MLP**, and **PyTorch Benign-Only Autoencoder**).
-3. **`context_gate.py`**: Deterministic Stage-2 physical-context state machine:
-   - `rf_anomaly_prob < T_rf` → `Normal_Static`
-   - `imu_moving` → `Device_Mobility` (Suppress)
-   - `pir_active` AND `anomaly_duration_s ≤ 4.5 s` → `Human_Shadowing` (Suppress)
-   - Quiet for `≥ 1.5 s`, OR anomaly persists **`> 4.5 s`** (anti-evasion PIR timeout override) → `Confirmed_Jamming` → `channel_hop(1 → 11)` + 16-byte CRC-8 `AT24C32 EEPROM` record.
+- **Per-Jammer Detection Recall (Tier 3A):** `constant=1.000` · `periodic=1.000` · `reactive=1.000` · `sweeping=1.000`
+- **Before → After Recall Gain:** Track A `0.769 → 1.000` · Track B `0.473 → 0.883`
+- **Secondary Jammer-Type Classifier:** Accuracy `0.735`, Macro-F1 `0.645` (`constant=1.000`, `periodic=1.000`, `reactive=0.942`, `sweeping=0.000`)
+- **TinyML C99 Export (`model_lgbm.h` via `m2cgen`):** **100.00% parity**, max probability diff **`4.70e-11`**, compiled `.o` size **`348.62 KB`**
+- **Stress Tests:** PIR `> 4.5 s` anti-evasion timeout **PASS** · Physics-Aware Mobility Override **PASS** · AT24C32 1-bit tamper detection **PASS** · `pytest`: **28/28 passed**
 
 ---
 
-## Repository Layout
+## Setup Instructions
 
-```text
-IOT-Project-Sem-6/
-├── common/                 # Unified schema, Pi 3 HAL/pinmap/16B EEPROM, features, metrics
-├── track_a_synthetic/      # Sionna RT + NeMo Data Designer + RF/LightGBM/PyTorch MLP
-├── track_b_decision_based/ # Public RF adapters + Stage-1 ML + Stage-2 Context Gate
-├── evaluation/             # Shared 3-tier ablation, confusion matrices & latency benchmarks
-├── edge/                   # Standalone Raspberry Pi 3 runtime (mock & real I2C/GPIO)
-├── scripts/run_all.sh      # One-command reproducible end-to-end pipeline runner
-└── tests/                  # Pytest unit, physics, anti-evasion, and schema verification
-```
-
----
-
-## Quickstart
-
+### Mode 1 — Hybrid Raspberry Pi 3 + ESP32 Probe
 ```bash
-# Desktop / Research Workstation (using uv)
+# 1. Desktop / Training Environment
 uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# Run the complete pipeline (Track A + Track B + 3-Tier Ablation + Tests)
-bash scripts/run_all.sh
+# 2. Flash ESP32 passive CSI probe (PlatformIO)
+cd firmware/esp32_probe && pio run -e esp32dev -t upload
 
-# Raspberry Pi 3 Edge Deployment (lightweight dependencies only)
+# 3. On Raspberry Pi 3 (connect ESP32 over USB -> /dev/ttyUSB0 or /dev/ttyACM0)
 pip install -r requirements-pi3.txt
-python3 -m edge.pi3_runtime --mode pi3 --print-pinmap
+export BACKUP_PROFILES_JSON='{"1":"LabBackup-Ch1","6":"LabBackup-Ch6","11":"LabBackup-Ch11"}'
+python3 -m edge.pi3_runtime --mode live --track hybrid
+
+# Audit tamper-evident AT24C32 forensic ledger
+python3 -m edge.verify_eeprom_ledger --live
 ```
 
-## Verified 3-Tier Benchmark Summary
+### Mode 2 — Standalone ESP32 Fallback
+```bash
+# 1. (Re)export dependency-free C99 LightGBM header & verify gcc parity
+python -m edge.export_tinyml_c
+pytest tests/test_tinyml_parity.py -v -s
 
-Evaluated on **2,351** held-out 10 Hz windows across **24** unseen scenarios (strict `scenario_id` group split, zero leakage):
+# 2. Flash Mode 2 Standalone ESP32 firmware (PlatformIO)
+cd firmware/esp32_standalone && pio run -e esp32dev -t upload
+pio device monitor -b 921600   # send DUMP\n to verify AT24C32 SHA-256 hash chain
+```
 
-| System | Accuracy | Macro-F1 | Jamming Recall | FPR (Mobility) | FPR (Shadowing) | FPR (Mob+Shad) | Mean Latency (CPU) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Tier 1: RSSI Threshold (`≤ -48.00 dBm`) | 0.145 | 0.066 | 0.704 | 0.887 | 0.993 | 0.927 | 0.000 ms |
-| Tier 2: RF-Only ML (`random_forest`) | 0.419 | 0.299 | 0.571 | 0.050 | 0.028 | 0.042 | 10.640 ms |
-| Tier 3A: Track A Multimodal (`lightgbm`) | **0.949** | **0.945** | **0.769** | **0.000** | **0.000** | **0.000** | **1.250 ms** |
-| Tier 3B: Track B Hybrid (RF+Gate) | 0.419 | 0.324 | 0.473 | **0.000** | **0.000** | **0.000** | 10.450 ms |
+### Reproducible Evaluation & Data Commands
+```bash
+python -m track_b_decision_based.download_public_rf   # Check/guide external datasets
+python -m track_a_synthetic.train_track_a             # Retrain Track A + jammer-type model
+python -m track_b_decision_based.train_stage1_rf      # Retrain Track B Stage-1 models
+python -m evaluation.run_ablation                     # Regenerate 3-tier ablation & plots
+pytest -v                                             # Run all 28 unit, parity & security tests
+```
 
-- **Anti-Evasion PIR Timeout Test (`> 4.5 s`):** **PASS** (suppressed at `3.0 s` as `Human_Shadowing`, confirmed after `4.5 s`, hopped `wlan0` `Ch 1 → Ch 11`, wrote 16-byte CRC-8 `AT24C32` record).
-- Reproduce anytime with `python -m evaluation.run_ablation` (or `bash scripts/run_all.sh`). Generated artifacts live in `evaluation/results/` (`ablation_summary.md`, `ablation_results.json`, `confusion_matrices.png`, `latency_comparison.png`).
+See [`data/README.md`](data/README.md) for included Track A & Track B CSV/Parquet datasets and external public dataset adapters.

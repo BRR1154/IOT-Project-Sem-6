@@ -1,65 +1,82 @@
 {
   "features": [
-    "delta_rssi_db",
+    "rssi_drop_db",
+    "noise_rise_db",
+    "snr_drop_db",
     "rssi_rolling_std",
-    "snr_db",
     "packet_retry_rate",
     "pdr",
-    "jitter_ms"
+    "jitter_ms",
+    "snr_drop_mean_3s",
+    "snr_drop_std_3s",
+    "snr_drop_min_3s",
+    "snr_drop_max_3s",
+    "snr_drop_p90_3s",
+    "noise_rise_mean_3s",
+    "noise_rise_max_3s",
+    "noise_rise_p90_3s",
+    "retry_mean_3s",
+    "retry_max_3s",
+    "retry_p90_3s",
+    "pdr_min_3s",
+    "jitter_max_3s",
+    "rf_burst_duty_3s"
   ],
+  "uses_raw_rssi": false,
+  "causal_window_s": 3.0,
   "models": {
     "random_forest": {
-      "accuracy": 0.9375,
-      "macro_f1": 0.9374728614850196,
-      "recall": 0.9583333333333334,
-      "fpr": 0.08333333333333333,
-      "roc_auc": 0.9821913580246914,
-      "brier_score": 0.05100552807864705,
+      "accuracy": 0.9993055555555556,
+      "macro_f1": 0.9993055552206573,
+      "recall": 0.9986111111111111,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 0.000466386069434468,
       "latency": {
-        "mean_ms": 10.535048120003694,
-        "p95_ms": 11.873572449974285,
-        "max_ms": 21.15586400009306
+        "mean_ms": 10.91733948998808,
+        "p95_ms": 15.31549455000913,
+        "max_ms": 19.185122000180854
       }
     },
     "lightgbm": {
-      "accuracy": 0.9208333333333333,
-      "macro_f1": 0.9207046926050944,
-      "recall": 0.9611111111111111,
-      "fpr": 0.11944444444444445,
-      "roc_auc": 0.9838358410493827,
-      "brier_score": 0.05997257488535938,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 0.0010174385823168638,
       "latency": {
-        "mean_ms": 2.4541223949984214,
-        "p95_ms": 3.3755006499745797,
-        "max_ms": 4.398723999884169
+        "mean_ms": 2.345657749979182,
+        "p95_ms": 2.9990540996095643,
+        "max_ms": 6.333395000183373
       }
     },
     "pytorch_mlp_onnx": {
-      "accuracy": 0.9326388888888889,
-      "macro_f1": 0.9325256180924865,
-      "recall": 0.9736111111111111,
-      "fpr": 0.10833333333333334,
-      "roc_auc": 0.9870100308641975,
-      "brier_score": 0.05134018883109093,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 9.035694148451512e-08,
       "latency": {
-        "mean_ms": 0.36528656999735176,
-        "p95_ms": 0.3951571999436964,
-        "max_ms": 4.514900000003763
+        "mean_ms": 0.43492476500205157,
+        "p95_ms": 0.5310199996074515,
+        "max_ms": 4.4627249999393825
       }
     },
     "pytorch_autoencoder": {
-      "accuracy": 0.84375,
-      "macro_f1": 0.8418215131529806,
-      "recall": 0.9541666666666667,
-      "fpr": 0.26666666666666666,
-      "roc_auc": 0.971635802469136,
-      "brier_score": 0.08544733375310898,
+      "accuracy": 0.9430555555555555,
+      "macro_f1": 0.9428703028144891,
+      "recall": 1.0,
+      "fpr": 0.11388888888888889,
+      "roc_auc": 0.9756944444444444,
+      "brier_score": 0.06070401892066002,
       "latency": {
-        "mean_ms": 0.5348554300030628,
-        "p95_ms": 0.7130658999017213,
-        "max_ms": 2.4938409999322175
+        "mean_ms": 0.546049229997152,
+        "p95_ms": 0.6677589498167428,
+        "max_ms": 2.3489860000154295
       }
     }
   },
-  "best_model": "random_forest"
+  "best_model": "pytorch_mlp_onnx"
 }

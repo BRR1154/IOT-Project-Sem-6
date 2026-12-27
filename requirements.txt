@@ -18,3 +18,5 @@ onnxruntime>=1.17
 pytest>=8.0
 data-designer==1.2.0
 sionna-rt==2.2.1
+m2cgen>=0.10
+pyserial>=3.5

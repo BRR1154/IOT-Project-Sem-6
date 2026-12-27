@@ -577,14 +577,18 @@ def run_track_a_pipeline(
         raise ValueError(f"Final Track A dataset failed schema check: {errs}")
 
     # Balance check summary + leak-free 70/15/15 split grouped by scenario_id
+    # and stratified by (label, jammer_type) so all 4 jammer types appear in every split.
+    full_df["_strata"] = full_df["label"].astype(str) + "_" + full_df["jammer_type"].astype(str)
     train_df, val_df, test_df = group_train_val_test_split(
         full_df,
         group_col="scenario_id",
-        label_col="label",
+        label_col="_strata",
         train_frac=0.70,
         val_frac=0.15,
         seed=seed,
     )
+    for part in (full_df, train_df, val_df, test_df):
+        part.drop(columns=["_strata"], inplace=True)
 
     tr_s = set(train_df["scenario_id"].unique())
     va_s = set(val_df["scenario_id"].unique())

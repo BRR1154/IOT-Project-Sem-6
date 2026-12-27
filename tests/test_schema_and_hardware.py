@@ -1,9 +1,10 @@
-"""Unit tests for unified schema, Raspberry Pi 3 hardware pin map, and 16-byte EEPROM struct."""
+"""Unit tests for unified schema, dual-mode Pi 3 + ESP32 pin map, and hash-chained EEPROM struct."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from common.hardware import (
@@ -11,25 +12,33 @@ from common.hardware import (
     BACKUP_CHANNEL,
     BACKUP_FREQ_MHZ,
     DS3231_I2C_ADDR,
+    ESP32_I2C_SCL_PIN,
+    ESP32_I2C_SDA_PIN,
+    ESP32_PIR_GPIO_PIN,
+    ESP32_SERIAL_BAUD,
+    EVENT_CONFIRMED_JAMMING,
     FORENSIC_RECORD_SIZE,
     ForensicEvent,
+    GENESIS_CHAIN_HASH,
     I2C_BUS_ID,
+    JAMMER_CONSTANT,
     MPU6050_I2C_ADDR,
     MockEdgeHAL,
     PIR_GPIO_BCM_PIN,
     PRIMARY_CHANNEL,
     PRIMARY_FREQ_MHZ,
     WIFI_INTERFACE,
+    build_flags,
+    verify_eeprom_chain,
 )
 from common.schema import (
     CLASS_ID_TO_NAME,
-    LABEL_CONFIRMED_JAMMING,
     UNIFIED_SCHEMA_COLUMNS,
     validate_physical_consistency,
 )
 
 
-def test_exact_pi3_pin_and_bus_map():
+def test_exact_dual_mode_pin_and_bus_map():
     assert WIFI_INTERFACE == "wlan0"
     assert PRIMARY_CHANNEL == 1 and PRIMARY_FREQ_MHZ == 2412
     assert BACKUP_CHANNEL == 11 and BACKUP_FREQ_MHZ == 2462
@@ -39,6 +48,9 @@ def test_exact_pi3_pin_and_bus_map():
     assert AT24C32_I2C_ADDR == 0x57
     assert MPU6050_I2C_ADDR != DS3231_I2C_ADDR
     assert PIR_GPIO_BCM_PIN == 17
+    assert ESP32_PIR_GPIO_PIN == 27
+    assert (ESP32_I2C_SDA_PIN, ESP32_I2C_SCL_PIN) == (21, 22)
+    assert ESP32_SERIAL_BAUD == 921600
 
 
 def test_exact_four_class_labels():
@@ -74,78 +86,69 @@ def test_unified_schema_columns():
     assert UNIFIED_SCHEMA_COLUMNS == expected
 
 
-def test_forensic_eeprom_16_byte_roundtrip_and_crc():
+def test_forensic_eeprom_16_byte_hash_chain_roundtrip():
     ev = ForensicEvent(
-        timestamp_unix=1_735_275_600,
-        event_code=LABEL_CONFIRMED_JAMMING,
-        old_channel=1,
-        new_channel=11,
-        rssi_dbm=-64.3,
-        snr_db=2.7,
-        packet_retry_rate=0.815,
-        rf_anomaly_prob=0.942,
-        pir_active=True,
-        imu_moving=False,
-        pir_timeout_override=True,
-        channel_hop_ok=True,
-    )
+        rtc_epoch=1_735_275_600,
+        event_code=EVENT_CONFIRMED_JAMMING,
+        jammer_type=JAMMER_CONSTANT,
+        ch_before=1,
+        ch_after=11,
+        snr_drop_x2=36,
+        flags=build_flags(pir_timeout=True, pir_active=True, channel_hop_ok=True),
+        seq_lo=1,
+    ).with_chain_hash(GENESIS_CHAIN_HASH)
     packed = ev.pack()
     assert len(packed) == 16 == FORENSIC_RECORD_SIZE
-
     unpacked = ForensicEvent.unpack(packed)
     assert unpacked == ev
+    assert verify_eeprom_chain([unpacked]) == (True, -1)
 
-    # Flip one bit and verify CRC-8 catches corruption
+    # Flip one bit and verify SHA-256 chain catches tampering
     corrupted = bytearray(packed)
     corrupted[5] ^= 0x01
-    with pytest.raises(ValueError, match="CRC-8"):
-        ForensicEvent.unpack(bytes(corrupted))
+    bad_ev = ForensicEvent.unpack(bytes(corrupted))
+    ok, bad_idx = verify_eeprom_chain([bad_ev])
+    assert ok is False and bad_idx == 0
 
 
-def test_mock_hal_eeprom_and_channel_hop():
+def test_mock_hal_eeprom_and_adaptive_channel_hop():
     hal = MockEdgeHAL(initial_channel=1)
-    assert hal.channel_hop(11) is True
-    assert hal.current_channel == 11
+    assert hal.channel_hop(ch_scores={1: 15.0, 6: 96.0, 11: 70.0}) is True
+    assert hal.current_channel == 6
     ev = ForensicEvent(
-        timestamp_unix=hal.read_rtc_unix(),
-        event_code=3,
-        old_channel=1,
-        new_channel=11,
-        rssi_dbm=-60.0,
-        snr_db=1.0,
-        packet_retry_rate=0.75,
-        rf_anomaly_prob=0.95,
-        channel_hop_ok=True,
+        rtc_epoch=hal.read_rtc_unix(),
+        event_code=EVENT_CONFIRMED_JAMMING,
+        jammer_type=JAMMER_CONSTANT,
+        ch_before=1,
+        ch_after=6,
+        snr_drop_x2=30,
+        flags=build_flags(channel_hop_ok=True),
+        seq_lo=hal.next_seq_lo(),
     )
     offset = hal.write_eeprom_record(ev)
     assert offset == 0
     recs = hal.read_eeprom_records()
     assert len(recs) == 1
-    assert recs[0].new_channel == 11
+    assert recs[0].ch_after == 6
+    assert verify_eeprom_chain(recs) == (True, -1)
 
 
-def test_no_forbidden_microcontroller_references():
+def test_no_tensorflow_or_illegal_tx_references():
     repo_root = Path(__file__).resolve().parent.parent
-    forbidden = "esp" + "32"
     offenders = []
     for path in repo_root.rglob("*"):
         if ".venv" in path.parts or ".git" in path.parts or "__pycache__" in path.parts:
             continue
-        if path.suffix in {".py", ".md", ".txt", ".toml", ".sh", ".yaml", ".json"}:
-            if path.name == "test_schema_and_hardware.py":
-                continue
+        if path.suffix in {".py", ".cpp", ".h", ".toml", ".txt"} and path.name != "test_schema_and_hardware.py":
             txt = path.read_text(encoding="utf-8", errors="ignore").lower()
-            if forbidden in txt:
+            if "import tensorflow" in txt or "esp_wifi_80211_tx" in txt:
                 offenders.append(str(path.relative_to(repo_root)))
-    assert offenders == [], f"Unexpected microcontroller references found: {offenders}"
+    assert offenders == [], f"Disallowed imports/TX calls found: {offenders}"
 
 
 def test_physics_validator_rejects_impossible_rows():
-    import pandas as pd
-
     bad_df = pd.DataFrame(
         [
-            # Normal_Static with huge IMU motion variance -> reject
             {
                 "rssi_dbm": -58.0, "delta_rssi_db": 0.0, "rssi_rolling_std": 0.5,
                 "noise_floor_dbm": -92.0, "snr_db": 34.0, "packet_retry_rate": 0.02,
@@ -154,7 +157,6 @@ def test_physics_validator_rejects_impossible_rows():
                 "pir_active_duration_s": 0.0, "timestamp_s": 0.0, "scenario_id": "bad1",
                 "jammer_type": "none", "jsr_db": 0.0, "label": 0,
             },
-            # Confirmed_Jamming with short PIR pulse (< 4.0 s) -> reject
             {
                 "rssi_dbm": -62.0, "delta_rssi_db": -2.0, "rssi_rolling_std": 1.2,
                 "noise_floor_dbm": -65.0, "snr_db": 3.0, "packet_retry_rate": 0.80,
