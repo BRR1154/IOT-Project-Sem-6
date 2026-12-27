@@ -1,0 +1,158 @@
+{
+  "features": [
+    "rssi_dbm",
+    "delta_rssi_db",
+    "rssi_rolling_std",
+    "noise_floor_dbm",
+    "snr_db",
+    "packet_retry_rate",
+    "pdr",
+    "jitter_ms",
+    "imu_accel_mag_g",
+    "imu_accel_var",
+    "imu_gyro_rms_dps",
+    "pir_state",
+    "pir_active_duration_s"
+  ],
+  "models": {
+    "random_forest": {
+      "accuracy": 0.9485325393449596,
+      "macro_f1": 0.944982953051362,
+      "jamming_recall": 0.7625,
+      "fpr_normal": 0.009722222222222222,
+      "fpr_mobility": 0.0,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0,
+      "confusion_matrix": [
+        [
+          713,
+          0,
+          0,
+          7
+        ],
+        [
+          0,
+          720,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          431,
+          0
+        ],
+        [
+          114,
+          0,
+          0,
+          366
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "latency": {
+        "mean_ms": 11.351444784995692,
+        "p95_ms": 14.258506900080192,
+        "max_ms": 21.38973900014207
+      }
+    },
+    "lightgbm": {
+      "accuracy": 0.9485325393449596,
+      "macro_f1": 0.9451545229765532,
+      "jamming_recall": 0.76875,
+      "fpr_normal": 0.013888888888888888,
+      "fpr_mobility": 0.0,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0,
+      "confusion_matrix": [
+        [
+          710,
+          0,
+          0,
+          10
+        ],
+        [
+          0,
+          720,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          431,
+          0
+        ],
+        [
+          111,
+          0,
+          0,
+          369
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "latency": {
+        "mean_ms": 1.2778369599948292,
+        "p95_ms": 1.666901149872046,
+        "max_ms": 2.1478869998645678
+      }
+    },
+    "pytorch_mlp_onnx": {
+      "accuracy": 0.9374734155678435,
+      "macro_f1": 0.9318290735905757,
+      "jamming_recall": 0.6958333333333333,
+      "fpr_normal": 0.0,
+      "fpr_mobility": 0.0,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0,
+      "confusion_matrix": [
+        [
+          720,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          719,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          431,
+          0
+        ],
+        [
+          146,
+          0,
+          0,
+          334
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "latency": {
+        "mean_ms": 0.4027589249938046,
+        "p95_ms": 0.6419513500532048,
+        "max_ms": 2.0452680000744294
+      }
+    }
+  },
+  "best_model": "lightgbm"
+}

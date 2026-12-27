@@ -1,0 +1,20 @@
+{
+  "sources": [
+    "offline_rf_benchmark"
+  ],
+  "features": [
+    "delta_rssi_db",
+    "rssi_rolling_std",
+    "snr_db",
+    "packet_retry_rate",
+    "pdr",
+    "jitter_ms"
+  ],
+  "total_rows": 9600,
+  "train_rows": 6720,
+  "val_rows": 1440,
+  "test_rows": 1440,
+  "benign_rows": 4800,
+  "anomaly_rows": 4800,
+  "overlap_check_passed": true
+}

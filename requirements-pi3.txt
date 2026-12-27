@@ -1,0 +1,7 @@
+# Lightweight Raspberry Pi 3 (ARMv7/ARM64 Embedded Linux) Runtime Dependencies
+# Note: Only inference libraries and I2C/GPIO drivers are needed on the edge node.
+numpy>=1.24,<2.3
+joblib>=1.3
+onnxruntime>=1.16
+smbus2>=0.4
+RPi.GPIO>=0.7

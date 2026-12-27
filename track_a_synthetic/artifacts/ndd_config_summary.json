@@ -1,0 +1,27 @@
+{
+  "num_scenarios": 160,
+  "duration_s": 12.0,
+  "engine": "auto",
+  "sionna_rt_available": true,
+  "seed": 42,
+  "columns": [
+    "label_name",
+    "wall_material",
+    "room_length_m",
+    "room_width_m",
+    "room_height_m",
+    "baseline_rssi_dbm",
+    "noise_floor_dbm",
+    "walking_speed_mps",
+    "shadow_depth_db",
+    "pir_hold_s",
+    "jsr_db",
+    "jammer_type_raw",
+    "duty_cycle",
+    "imu_accel_noise_g",
+    "imu_gyro_noise_dps",
+    "rssi_noise_std_db",
+    "physics_scenario",
+    "physics_qa"
+  ]
+}

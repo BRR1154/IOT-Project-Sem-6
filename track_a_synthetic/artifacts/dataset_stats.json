@@ -1,0 +1,20 @@
+{
+  "scenarios_total": 160,
+  "scenarios_passed": 160,
+  "raw_rows": 15727,
+  "rejected_rows": 0,
+  "clean_rows": 15727,
+  "train_rows": 10992,
+  "val_rows": 2384,
+  "test_rows": 2351,
+  "overlap_check_passed": true,
+  "engines_used": [
+    "sionna-rt"
+  ],
+  "class_counts": {
+    "Normal_Static": 4200,
+    "Device_Mobility": 4920,
+    "Human_Shadowing": 3487,
+    "Confirmed_Jamming": 3120
+  }
+}

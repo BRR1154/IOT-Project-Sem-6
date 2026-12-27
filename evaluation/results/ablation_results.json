@@ -1,0 +1,205 @@
+{
+  "test_rows": 2351,
+  "test_scenarios": 24,
+  "rssi_threshold_dbm": -48.0,
+  "tiers": {
+    "Tier 1: RSSI Threshold": {
+      "accuracy": 0.1446193109315185,
+      "macro_f1": 0.06597993875939966,
+      "jamming_recall": 0.7041666666666667,
+      "fpr_normal": 0.9972222222222222,
+      "fpr_mobility": 0.8875,
+      "fpr_human_shadowing": 0.9930394431554525,
+      "fpr_mobility_and_shadowing": 0.9270199826238054,
+      "confusion_matrix": [
+        [
+          2,
+          0,
+          0,
+          718
+        ],
+        [
+          81,
+          0,
+          0,
+          639
+        ],
+        [
+          3,
+          0,
+          0,
+          428
+        ],
+        [
+          142,
+          0,
+          0,
+          338
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "threshold_dbm": -48.0,
+      "latency": {
+        "mean_ms": 0.0003978000108872948,
+        "p95_ms": 0.0005592499974227393,
+        "max_ms": 0.007437000022036955
+      }
+    },
+    "Tier 2: RF-Only ML (random_forest)": {
+      "accuracy": 0.4189706507868992,
+      "macro_f1": 0.2986717758557067,
+      "jamming_recall": 0.5708333333333333,
+      "fpr_normal": 0.0125,
+      "fpr_mobility": 0.05,
+      "fpr_human_shadowing": 0.027842227378190254,
+      "fpr_mobility_and_shadowing": 0.04170286707211121,
+      "confusion_matrix": [
+        [
+          711,
+          0,
+          0,
+          9
+        ],
+        [
+          684,
+          0,
+          0,
+          36
+        ],
+        [
+          419,
+          0,
+          0,
+          12
+        ],
+        [
+          206,
+          0,
+          0,
+          274
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "stage1_model": "random_forest",
+      "latency": {
+        "mean_ms": 10.640020965015538,
+        "p95_ms": 12.981465049915624,
+        "max_ms": 20.386780000080762
+      }
+    },
+    "Tier 3A: Track A Multimodal (lightgbm)": {
+      "accuracy": 0.9485325393449596,
+      "macro_f1": 0.9451545229765532,
+      "jamming_recall": 0.76875,
+      "fpr_normal": 0.013888888888888888,
+      "fpr_mobility": 0.0,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0,
+      "confusion_matrix": [
+        [
+          710,
+          0,
+          0,
+          10
+        ],
+        [
+          0,
+          720,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          431,
+          0
+        ],
+        [
+          111,
+          0,
+          0,
+          369
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "track_a_model": "lightgbm",
+      "latency": {
+        "mean_ms": 1.2503887849948114,
+        "p95_ms": 1.511397450212825,
+        "max_ms": 2.8391719997671316
+      }
+    },
+    "Tier 3B: Track B Hybrid (RF+Gate)": {
+      "accuracy": 0.4193960017014037,
+      "macro_f1": 0.3243185003887784,
+      "jamming_recall": 0.47291666666666665,
+      "fpr_normal": 0.0125,
+      "fpr_mobility": 0.0,
+      "fpr_human_shadowing": 0.0,
+      "fpr_mobility_and_shadowing": 0.0,
+      "confusion_matrix": [
+        [
+          711,
+          0,
+          0,
+          9
+        ],
+        [
+          684,
+          36,
+          0,
+          0
+        ],
+        [
+          419,
+          0,
+          12,
+          0
+        ],
+        [
+          206,
+          0,
+          47,
+          227
+        ]
+      ],
+      "class_names": [
+        "Normal_Static",
+        "Device_Mobility",
+        "Human_Shadowing",
+        "Confirmed_Jamming"
+      ],
+      "stage1_model": "random_forest",
+      "eeprom_events_logged": 5,
+      "channel_hops_executed": 5,
+      "latency": {
+        "mean_ms": 10.449730535024173,
+        "p95_ms": 12.802566600089447,
+        "max_ms": 17.706024999824876
+      }
+    }
+  },
+  "pir_timeout_anti_evasion_test": {
+    "suppressed_at_3s_as_shadowing": true,
+    "confirmed_after_4_5s_timeout": true,
+    "pir_timeout_override_flag": true,
+    "channel_after_hop": 11,
+    "eeprom_records_written": 1,
+    "passed": true
+  }
+}
