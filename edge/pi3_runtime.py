@@ -31,10 +31,13 @@ import numpy as np
 import onnxruntime as ort
 import pandas as pd
 
+from common.conformal import ConformalDecisionGate, STATE_SUSPICIOUS_PROBE
 from common.features import (
+    JAMMER_3CLASS_ORDER,
     MULTIMODAL_TEMPORAL_FEATURES,
     STAGE1_RF_TEMPORAL_FEATURES,
     StreamingFeatureExtractor,
+    refine_sweeping_from_probe,
 )
 from common.hardware import (
     AT24C32_I2C_ADDR,
@@ -246,6 +249,7 @@ def run_runtime(
     replay_path: Optional[Path] = None,
     esp32_port: Optional[str] = None,
     track: str = "hybrid",
+    probe_override: Any = None,
 ) -> list[dict[str, Any]]:
     """Run the 10 Hz continuous/replay/demo runtime loop."""
     global _STOP_REQUESTED
@@ -259,15 +263,21 @@ def run_runtime(
     extractor = StreamingFeatureExtractor(warmup_ticks=15 if mode != "live" else 300)
     gate = ContextGateEngine(ContextGateConfig(), hal=hal)
     accel_hist: collections.deque[float] = collections.deque(maxlen=WINDOW_SAMPLES)
+    ch_scores_hist: collections.deque[dict[int, float]] = collections.deque(maxlen=100)
 
     track_a_dir = REPO_ROOT / "track_a_synthetic" / "artifacts"
     track_b_dir = REPO_ROOT / "track_b_decision_based" / "artifacts"
     _s1_name, s1_score = _load_stage1_rf_scorer(track_b_dir)
     _ta_name, ta_model, jtype_model = _load_track_a_multimodal(track_a_dir)
-    jtype_names = ["constant", "periodic", "reactive", "sweeping"]
+    jtype_names = list(JAMMER_3CLASS_ORDER)
 
-    probe: Optional[Esp32ProbeClient] = None
-    if mode == "live":
+    conf_path = track_a_dir / "conformal_calibration.json"
+    conformal_gate: Optional[ConformalDecisionGate] = (
+        ConformalDecisionGate.load(conf_path) if conf_path.exists() else None
+    )
+
+    probe: Any = probe_override
+    if probe is None and mode == "live":
         port = esp32_port or discover_esp32_probe_port()
         if port:
             try:
@@ -330,7 +340,7 @@ def run_runtime(
                 pir = int(r["pir_state"])
                 imu = ImuSample(0.0, 0.0, float(r["imu_accel_mag_g"]), gyro_hint, gyro_hint, gyro_hint)
             else:
-                # Live Raspberry Pi 3 hardware mode
+                # Live Raspberry Pi 3 hardware mode OR injected virtual probe mode
                 if probe is not None:
                     frame = probe.read_latest()
                     if frame is not None:
@@ -361,6 +371,8 @@ def run_runtime(
                 except Exception as exc:
                     logger.warning("Sensor I2C/GPIO read error: %s", exc)
                     i2c_err = True
+
+            ch_scores_hist.append(ch_scores)
 
             wd = watchdog.check(
                 t,
@@ -409,14 +421,31 @@ def run_runtime(
                 and getattr(jtype_model, "n_features_in_", 0) == rf_vec.shape[1]
             ):
                 j_id = int(jtype_model.predict(rf_vec)[0])
-                jtype_est = jtype_names[j_id]
+                jtype_est = jtype_names[min(j_id, len(jtype_names) - 1)]
+                jtype_est = refine_sweeping_from_probe(jtype_est, list(ch_scores_hist))
 
+            conformal_state = "N/A"
             if track == "track_a":
                 mm_vec = np.array([[feats[c] for c in MULTIMODAL_TEMPORAL_FEATURES]], dtype=np.float32)
-                ta_cls = int(ta_model.predict(mm_vec)[0])
-                last_label = ta_cls
-                label_name = CLASS_ID_TO_NAME[ta_cls]
-                reason = f"track_a_ml_{jtype_est}" if ta_cls == 3 else "track_a_ml"
+                probs = np.asarray(ta_model.predict_proba(mm_vec)[0], dtype=np.float64)
+                ta_cls = int(np.argmax(probs))
+                if conformal_gate is not None:
+                    cdec = conformal_gate.decide(probs)
+                    conformal_state = cdec.state
+                    if cdec.state == STATE_SUSPICIOUS_PROBE:
+                        if probe is not None and hasattr(probe, "request_scan"):
+                            probe.request_scan()
+                        reason = "conformal_suspicious_probe_hold"
+                        label_name = STATE_SUSPICIOUS_PROBE
+                        last_label = ta_cls
+                    else:
+                        last_label = ta_cls
+                        label_name = CLASS_ID_TO_NAME[ta_cls]
+                        reason = f"track_a_ml_{jtype_est}" if ta_cls == 3 else "track_a_ml"
+                else:
+                    last_label = ta_cls
+                    label_name = CLASS_ID_TO_NAME[ta_cls]
+                    reason = f"track_a_ml_{jtype_est}" if ta_cls == 3 else "track_a_ml"
                 triggered = False
                 ch_now = gate.current_channel
             else:
@@ -446,6 +475,7 @@ def run_runtime(
                 {
                     "t": t,
                     "label": label_name,
+                    "conformal_state": conformal_state,
                     "jammer_type": jtype_est,
                     "rf_prob": round(rf_prob, 3),
                     "reason": reason,

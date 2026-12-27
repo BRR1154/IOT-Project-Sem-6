@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system gcc compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc
+
+      - name: Install Python dependencies (CPU-only PyTorch)
+        run: |
+          pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install numpy scipy pandas pyarrow scikit-learn lightgbm joblib pyyaml pydantic matplotlib seaborn onnx onnxruntime pytest m2cgen pyserial
+
+      - name: Run full pytest suite (strict causality, conformal coverage, TinyML gcc parity, EEPROM hash chain)
+        run: pytest -v
+
+      - name: Run software-only 1st-review end-to-end demo
+        run: python -m edge.demo_review1

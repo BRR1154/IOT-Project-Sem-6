@@ -35,10 +35,12 @@ struct WindowStats {
     uint32_t retry_count;
     uint32_t deauth_count;
     uint32_t csi_frames;
-    double csi_var_sum;
+    uint64_t csi_pwr_sum;
+    uint64_t csi_pwr_sq_sum;
+    uint32_t csi_subcarrier_cnt;
     int64_t last_beacon_us;
-    double beacon_iat_sum_ms;
-    double beacon_iat_sq_ms;
+    uint64_t beacon_iat_sum_us;
+    uint64_t beacon_iat_sq_us;
     uint32_t beacon_iat_cnt;
 };
 
@@ -58,14 +60,16 @@ static void reset_window(WindowStats &w) {
     w.retry_count = 0;
     w.deauth_count = 0;
     w.csi_frames = 0;
-    w.csi_var_sum = 0.0;
+    w.csi_pwr_sum = 0;
+    w.csi_pwr_sq_sum = 0;
+    w.csi_subcarrier_cnt = 0;
     w.last_beacon_us = 0;
-    w.beacon_iat_sum_ms = 0.0;
-    w.beacon_iat_sq_ms = 0.0;
+    w.beacon_iat_sum_us = 0;
+    w.beacon_iat_sq_us = 0;
     w.beacon_iat_cnt = 0;
 }
 
-static void IRAM_ATTR promisc_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
+static void promisc_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
     if (!buf) return;
     const wifi_promiscuous_pkt_t *ppkt = reinterpret_cast<const wifi_promiscuous_pkt_t *>(buf);
     const int8_t rssi = ppkt->rx_ctrl.rssi;
@@ -91,7 +95,7 @@ static void IRAM_ATTR promisc_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type)
 
     const int64_t now_us = esp_timer_get_time();
 
-    portENTER_CRITICAL_ISR(&g_mux);
+    portENTER_CRITICAL(&g_mux);
     g_stats.rssi_sum += rssi;
     g_stats.noise_sum += nf;
     if (g_stats.pkt_count == 0 || rssi < g_stats.rssi_min) {
@@ -101,46 +105,47 @@ static void IRAM_ATTR promisc_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type)
     if (is_retry) g_stats.retry_count++;
     if (is_deauth) g_stats.deauth_count++;
     if (is_beacon) {
-        if (g_stats.last_beacon_us > 0) {
-            const double iat_ms = (double)(now_us - g_stats.last_beacon_us) / 1000.0;
-            if (iat_ms > 5.0 && iat_ms < 2000.0) {
-                g_stats.beacon_iat_sum_ms += iat_ms;
-                g_stats.beacon_iat_sq_ms += iat_ms * iat_ms;
+        if (g_stats.last_beacon_us > 0 && now_us > g_stats.last_beacon_us) {
+            const uint64_t iat_us_64 = (uint64_t)(now_us - g_stats.last_beacon_us);
+            if (iat_us_64 > 5000ULL && iat_us_64 < 2000000ULL) {
+                const uint32_t iat_us = (uint32_t)iat_us_64;
+                const uint64_t iat_ms_int = iat_us / 1000U;
+                g_stats.beacon_iat_sum_us += iat_us;
+                g_stats.beacon_iat_sq_us += iat_ms_int * iat_ms_int;
                 g_stats.beacon_iat_cnt++;
             }
         }
         g_stats.last_beacon_us = now_us;
     }
-    portEXIT_CRITICAL_ISR(&g_mux);
+    portEXIT_CRITICAL(&g_mux);
 }
 
-static void IRAM_ATTR csi_rx_cb(void *ctx, wifi_csi_info_t *data) {
+static void csi_rx_cb(void *ctx, wifi_csi_info_t *data) {
     (void)ctx;
     if (!data || !data->buf || data->len < 4) return;
     const int8_t *iq = data->buf;
     const int pairs = data->len / 2;
-    double sum = 0.0;
-    double sq_sum = 0.0;
-    int used = 0;
+    uint64_t pwr_sum = 0;
+    uint64_t pwr_sq_sum = 0;
+    uint32_t used = 0;
 
-    // Skip DC/null subcarriers by guarding amplitude range
+    // Strictly integer math inside callback (no double / no sqrt)
     for (int i = 0; i < pairs; ++i) {
-        const double im = (double)iq[2 * i];
-        const double re = (double)iq[2 * i + 1];
-        const double amp = sqrt(re * re + im * im);
-        sum += amp;
-        sq_sum += amp * amp;
+        const int32_t im = (int32_t)iq[2 * i];
+        const int32_t re = (int32_t)iq[2 * i + 1];
+        const uint32_t pwr = (uint32_t)(re * re + im * im);
+        pwr_sum += pwr;
+        pwr_sq_sum += (uint64_t)pwr * (uint64_t)pwr;
         used++;
     }
     if (used < 2) return;
-    const double mean = sum / used;
-    const double var = (sq_sum / used) - (mean * mean);
-    const double norm_var = (mean > 1e-3) ? (var / (mean * mean)) : 0.0;
 
-    portENTER_CRITICAL_ISR(&g_mux);
-    g_stats.csi_var_sum += norm_var;
+    portENTER_CRITICAL(&g_mux);
+    g_stats.csi_pwr_sum += pwr_sum;
+    g_stats.csi_pwr_sq_sum += pwr_sq_sum;
+    g_stats.csi_subcarrier_cnt += used;
     g_stats.csi_frames++;
-    portEXIT_CRITICAL_ISR(&g_mux);
+    portEXIT_CRITICAL(&g_mux);
 }
 
 static float compute_channel_score(const WindowStats &snap) {
@@ -245,12 +250,25 @@ void loop() {
         const float rssi_min = snap.pkt_count > 0 ? (float)snap.rssi_min : -65.0f;
         const float nf_mean = snap.pkt_count > 0 ? (float)snap.noise_sum / snap.pkt_count : -92.0f;
         const float retry_ratio = snap.pkt_count > 0 ? (float)snap.retry_count / snap.pkt_count : 0.0f;
-        const float csi_var = snap.csi_frames > 0 ? (float)(snap.csi_var_sum / snap.csi_frames) : 0.0f;
+
+        // Compute normalized CSI power variance safely in task context (loop)
+        float csi_var = 0.0f;
+        if (snap.csi_subcarrier_cnt >= 2) {
+            const float mean_pwr = (float)snap.csi_pwr_sum / (float)snap.csi_subcarrier_cnt;
+            const float mean_pwr_sq = (float)snap.csi_pwr_sq_sum / (float)snap.csi_subcarrier_cnt;
+            const float var_pwr = mean_pwr_sq - (mean_pwr * mean_pwr);
+            if (mean_pwr > 1e-3f && var_pwr > 0.0f) {
+                csi_var = var_pwr / (mean_pwr * mean_pwr);
+            }
+        }
+
+        // Compute beacon inter-arrival jitter (ms) safely in task context (loop)
         float jitter_ms = 0.0f;
         if (snap.beacon_iat_cnt >= 2) {
-            const double m = snap.beacon_iat_sum_ms / snap.beacon_iat_cnt;
-            const double v = (snap.beacon_iat_sq_ms / snap.beacon_iat_cnt) - (m * m);
-            jitter_ms = v > 0.0 ? (float)sqrt(v) : 0.0f;
+            const float m_ms = ((float)snap.beacon_iat_sum_us / (float)snap.beacon_iat_cnt) / 1000.0f;
+            const float m_sq = (float)snap.beacon_iat_sq_us / (float)snap.beacon_iat_cnt;
+            const float v = m_sq - (m_ms * m_ms);
+            jitter_ms = v > 0.0f ? sqrtf(v) : 0.0f;
         }
 
         Serial.printf(

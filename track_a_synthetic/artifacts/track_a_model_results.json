@@ -77,9 +77,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 7.588888929979021,
-        "p95_ms": 8.416892249988447,
-        "max_ms": 11.093542000253365
+        "mean_ms": 9.005601434996606,
+        "p95_ms": 11.571056200273233,
+        "max_ms": 25.98199900057807
       }
     },
     "lightgbm": {
@@ -129,9 +129,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 1.2647752049815608,
-        "p95_ms": 1.4200997499301593,
-        "max_ms": 1.787094000064826
+        "mean_ms": 1.2372762749510002,
+        "p95_ms": 1.5045758499582005,
+        "max_ms": 1.9399430002522422
       }
     },
     "pytorch_mlp_onnx": {
@@ -181,9 +181,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.3557860850060024,
-        "p95_ms": 0.4770174996338027,
-        "max_ms": 0.9743320001689426
+        "mean_ms": 0.36958570999559015,
+        "p95_ms": 0.5503781499101021,
+        "max_ms": 1.0729630002970225
       }
     }
   },
@@ -222,56 +222,59 @@
     ],
     "classes": [
       "constant",
-      "periodic",
-      "reactive",
-      "sweeping"
+      "intermittent_or_sweeping",
+      "reactive"
     ],
     "test_rows": 480,
     "test_counts": {
       "constant": 120,
-      "periodic": 120,
-      "reactive": 120,
-      "sweeping": 120
+      "intermittent_or_sweeping": 240,
+      "reactive": 120
     },
-    "accuracy": 0.7354166666666667,
-    "macro_f1": 0.6448110026619344,
+    "accuracy": 0.9854166666666667,
+    "macro_f1": 0.9817998468954657,
     "per_jammer_type_recall": {
       "constant": 1.0,
-      "periodic": 1.0,
-      "reactive": 0.9416666666666667,
-      "sweeping": 0.0
+      "intermittent_or_sweeping": 1.0,
+      "reactive": 0.9416666666666667
     },
     "confusion_matrix": [
       [
         120,
         0,
-        0,
         0
       ],
       [
         0,
-        120,
-        0,
+        240,
         0
       ],
       [
         5,
         2,
-        113,
-        0
-      ],
-      [
-        0,
-        103,
-        17,
-        0
+        113
       ]
     ],
     "latency": {
-      "mean_ms": 1.3234622099912485,
-      "p95_ms": 1.7323395498806349,
-      "max_ms": 4.633939000086684
+      "mean_ms": 1.2839690649798285,
+      "p95_ms": 1.7674240998530868,
+      "max_ms": 2.3109809999368736
     }
   },
+  "conformal": {
+    "alpha": 0.05,
+    "q_hat": 0.00040477514266967773,
+    "prob_threshold": 0.9995952248573303,
+    "n_test": 2351,
+    "empirical_coverage": 1.0,
+    "avg_set_size": 1.0,
+    "state_counts": {
+      "NORMAL": 1871,
+      "SUSPICIOUS_PROBE": 0,
+      "CONFIRMED_JAMMING": 480
+    },
+    "suspicious_probe_pct": 0.0
+  },
+  "conformal_model": "pytorch_mlp_onnx",
   "best_model": "pytorch_mlp_onnx"
 }

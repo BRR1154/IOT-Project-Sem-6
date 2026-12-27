@@ -1,6 +1,7 @@
 {
   "test_rows": 2351,
   "test_scenarios": 24,
+  "strictly_causal": true,
   "uses_raw_rssi": false,
   "causal_window_s": 3.0,
   "rssi_threshold_dbm": -48.0,
@@ -53,19 +54,19 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.000353224995706114,
-        "p95_ms": 0.00040519983031117547,
-        "max_ms": 0.0011619999895629007
+        "mean_ms": 0.00033096500828833086,
+        "p95_ms": 0.00039615038076590276,
+        "max_ms": 0.0013230001059127972
       }
     },
     "Tier 2: RF-Only ML (pytorch_mlp_onnx)": {
       "accuracy": 0.5104210974053595,
-      "macro_f1": 0.3887359933145573,
+      "macro_f1": 0.38894249324585106,
       "jamming_recall": 1.0,
       "fpr_normal": 0.0,
-      "fpr_mobility": 0.001388888888888889,
+      "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
-      "fpr_mobility_and_shadowing": 0.0008688097306689834,
+      "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
           720,
@@ -74,10 +75,10 @@
           0
         ],
         [
-          719,
+          720,
           0,
           0,
-          1
+          0
         ],
         [
           431,
@@ -106,9 +107,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.5777800899932117,
-        "p95_ms": 1.0963807498455929,
-        "max_ms": 5.05918000044403
+        "mean_ms": 0.3906842499600316,
+        "p95_ms": 0.5239498996616018,
+        "max_ms": 1.2613859998964472
       }
     },
     "Tier 3A: Track A Multimodal (pytorch_mlp_onnx)": {
@@ -159,14 +160,14 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.5019862050016854,
-        "p95_ms": 0.6421533997809084,
-        "max_ms": 7.398709999961284
+        "mean_ms": 0.4003696400195622,
+        "p95_ms": 0.5530391499178221,
+        "max_ms": 0.7859899997129105
       }
     },
     "Tier 3B: Track B Hybrid (RF+Gate)": {
-      "accuracy": 0.48702679710761376,
-      "macro_f1": 0.3742028946084277,
+      "accuracy": 0.4866014461931093,
+      "macro_f1": 0.3734557675821342,
       "jamming_recall": 0.8833333333333333,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
@@ -180,8 +181,8 @@
           0
         ],
         [
-          719,
-          1,
+          720,
+          0,
           0,
           0
         ],
@@ -215,13 +216,13 @@
       "eeprom_chain_valid": true,
       "channel_hops_executed": 8,
       "latency": {
-        "mean_ms": 0.36846921498863594,
-        "p95_ms": 0.4267871502179332,
-        "max_ms": 0.597384999764472
+        "mean_ms": 0.37815199498254515,
+        "p95_ms": 0.48031180017460423,
+        "max_ms": 1.360719999865978
       }
     }
   },
-  "jammer_type_classifier": {
+  "jammer_type_classifier_3class": {
     "features": [
       "rssi_drop_db",
       "noise_rise_db",
@@ -256,56 +257,122 @@
     ],
     "classes": [
       "constant",
-      "periodic",
-      "reactive",
-      "sweeping"
+      "intermittent_or_sweeping",
+      "reactive"
     ],
     "test_rows": 480,
     "test_counts": {
       "constant": 120,
-      "periodic": 120,
-      "reactive": 120,
-      "sweeping": 120
+      "intermittent_or_sweeping": 240,
+      "reactive": 120
     },
-    "accuracy": 0.7354166666666667,
-    "macro_f1": 0.6448110026619344,
+    "accuracy": 0.9854166666666667,
+    "macro_f1": 0.9817998468954657,
     "per_jammer_type_recall": {
       "constant": 1.0,
-      "periodic": 1.0,
-      "reactive": 0.9416666666666667,
-      "sweeping": 0.0
+      "intermittent_or_sweeping": 1.0,
+      "reactive": 0.9416666666666667
     },
     "confusion_matrix": [
       [
         120,
         0,
-        0,
         0
       ],
       [
         0,
-        120,
-        0,
+        240,
         0
       ],
       [
         5,
         2,
-        113,
-        0
-      ],
-      [
-        0,
-        103,
-        17,
-        0
+        113
       ]
     ],
     "latency": {
-      "mean_ms": 1.3234622099912485,
-      "p95_ms": 1.7323395498806349,
-      "max_ms": 4.633939000086684
+      "mean_ms": 1.2839690649798285,
+      "p95_ms": 1.7674240998530868,
+      "max_ms": 2.3109809999368736
     }
+  },
+  "sweeping_refiner_test": {
+    "sequential_multichannel_refined_to": "sweeping",
+    "single_channel_periodic_kept_as": "intermittent_or_sweeping",
+    "passed": true
+  },
+  "room_shift_invariance_test": {
+    "+0_dBm": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    "+15_dBm": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    "-15_dBm": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    "max_accuracy_drift": 0.0,
+    "passed": true
+  },
+  "noise_robustness_curve": [
+    {
+      "sigma_db": 0.0,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    {
+      "sigma_db": 1.0,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    {
+      "sigma_db": 2.0,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    {
+      "sigma_db": 3.0,
+      "accuracy": 0.9774564015312633,
+      "macro_f1": 0.9815722591029226,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    },
+    {
+      "sigma_db": 5.0,
+      "accuracy": 0.8013611229264143,
+      "macro_f1": 0.8187884631241744,
+      "jamming_recall": 1.0,
+      "fpr_mobility_and_shadowing": 0.0
+    }
+  ],
+  "conformal_coverage": {
+    "alpha": 0.05,
+    "q_hat": 0.00040477514266967773,
+    "prob_threshold": 0.9995952248573303,
+    "n_test": 2351,
+    "empirical_coverage": 1.0,
+    "avg_set_size": 1.0,
+    "state_counts": {
+      "NORMAL": 1871,
+      "SUSPICIOUS_PROBE": 0,
+      "CONFIRMED_JAMMING": 480
+    },
+    "suspicious_probe_pct": 0.0
   },
   "pir_timeout_anti_evasion_test": {
     "suppressed_at_3s_as_shadowing": true,

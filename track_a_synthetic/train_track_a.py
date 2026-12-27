@@ -29,10 +29,14 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, TensorDataset
 
+from common.conformal import ConformalDecisionGate
 from common.features import (
+    JAMMER_3CLASS_ORDER,
+    JAMMER_3CLASS_TO_ID,
     MULTIMODAL_TEMPORAL_FEATURES,
     STAGE1_RF_TEMPORAL_FEATURES,
     add_room_invariant_temporal_features,
+    map_to_3class_jammer,
 )
 from common.metrics import benchmark_single_window_latency_ms, compute_multiclass_metrics
 from common.schema import LABEL_CONFIRMED_JAMMING
@@ -189,7 +193,12 @@ def _train_jammer_type_classifier(
     artifacts_dir: Path,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Train secondary LightGBM jammer-type fingerprinting classifier on jamming windows."""
+    """Train secondary 3-class LightGBM jammer-type fingerprinter on jamming windows.
+
+    Merges `periodic` + `sweeping` into `intermittent_or_sweeping` on single-channel
+    telemetry; `refine_sweeping_from_probe()` separates `sweeping` using multi-channel
+    ESP32 probe sweeps across Ch 1 / 6 / 11.
+    """
     tr_j = train_df[(train_df["label"] == LABEL_CONFIRMED_JAMMING) & (train_df["jammer_type"].isin(JAMMER_TYPE_ORDER))]
     va_j = val_df[(val_df["label"] == LABEL_CONFIRMED_JAMMING) & (val_df["jammer_type"].isin(JAMMER_TYPE_ORDER))]
     te_j = test_df[(test_df["label"] == LABEL_CONFIRMED_JAMMING) & (test_df["jammer_type"].isin(JAMMER_TYPE_ORDER))]
@@ -200,13 +209,13 @@ def _train_jammer_type_classifier(
     feats = list(STAGE1_RF_TEMPORAL_FEATURES) + shape_cols
 
     X_tr = tr_j[feats].to_numpy(dtype=np.float32)
-    y_tr = tr_j["jammer_type"].map(JAMMER_TYPE_TO_ID).to_numpy(dtype=np.int64)
+    y_tr = tr_j["jammer_type"].map(map_to_3class_jammer).map(JAMMER_3CLASS_TO_ID).to_numpy(dtype=np.int64)
     X_te = te_j[feats].to_numpy(dtype=np.float32)
-    y_te = te_j["jammer_type"].map(JAMMER_TYPE_TO_ID).to_numpy(dtype=np.int64)
+    y_te = te_j["jammer_type"].map(map_to_3class_jammer).map(JAMMER_3CLASS_TO_ID).to_numpy(dtype=np.int64)
 
     clf = lgb.LGBMClassifier(
         objective="multiclass",
-        num_class=4,
+        num_class=3,
         n_estimators=100,
         max_depth=5,
         num_leaves=15,
@@ -220,19 +229,19 @@ def _train_jammer_type_classifier(
     joblib.dump(clf, artifacts_dir / "track_a_jammer_type_lgbm.joblib")
 
     per_type_recall: dict[str, float] = {}
-    for jname, jid in JAMMER_TYPE_TO_ID.items():
+    for jname, jid in JAMMER_3CLASS_TO_ID.items():
         mask = y_te == jid
         per_type_recall[jname] = float((y_pred[mask] == jid).mean()) if mask.any() else 0.0
 
     return {
         "features": feats,
-        "classes": JAMMER_TYPE_ORDER,
+        "classes": JAMMER_3CLASS_ORDER,
         "test_rows": int(len(te_j)),
-        "test_counts": {k: int((y_te == v).sum()) for k, v in JAMMER_TYPE_TO_ID.items()},
+        "test_counts": {k: int((y_te == v).sum()) for k, v in JAMMER_3CLASS_TO_ID.items()},
         "accuracy": float(accuracy_score(y_te, y_pred)),
         "macro_f1": float(f1_score(y_te, y_pred, average="macro", zero_division=0)),
         "per_jammer_type_recall": per_type_recall,
-        "confusion_matrix": confusion_matrix(y_te, y_pred, labels=[0, 1, 2, 3]).tolist(),
+        "confusion_matrix": confusion_matrix(y_te, y_pred, labels=[0, 1, 2]).tolist(),
         "latency": benchmark_single_window_latency_ms(clf.predict, X_te[:1]),
     }
 
@@ -347,6 +356,7 @@ def train_and_evaluate_track_a(
         train_df, val_df, test_df, artifacts_dir=artifacts_dir, seed=seed
     )
 
+    # 5. Split-Conformal Prediction Uncertainty Calibration (alpha=0.05) on validation split
     best_name = max(
         results["models"].keys(),
         key=lambda k: (
@@ -355,16 +365,34 @@ def train_and_evaluate_track_a(
             -results["models"][k]["latency"]["mean_ms"],
         ),
     )
+    if best_name == "pytorch_mlp_onnx":
+        va_logits = sess.run(None, {"features": scaler.transform(X_val).astype(np.float32)})[0]
+        va_shift = va_logits - va_logits.max(axis=1, keepdims=True)
+        val_probs = np.exp(va_shift) / np.exp(va_shift).sum(axis=1, keepdims=True)
+        te_shift = onnx_logits - onnx_logits.max(axis=1, keepdims=True)
+        test_probs = np.exp(te_shift) / np.exp(te_shift).sum(axis=1, keepdims=True)
+    elif best_name == "lightgbm":
+        val_probs = np.asarray(lgbm.predict_proba(X_val), dtype=np.float64)
+        test_probs = np.asarray(lgbm.predict_proba(X_test), dtype=np.float64)
+    else:
+        val_probs = np.asarray(rf.predict_proba(X_val), dtype=np.float64)
+        test_probs = np.asarray(rf.predict_proba(X_test), dtype=np.float64)
+
+    conformal = ConformalDecisionGate.fit(val_probs, y_val, alpha=0.05)
+    conformal.save(artifacts_dir / "conformal_calibration.json")
+    results["conformal"] = conformal.evaluate_coverage(test_probs, y_test)
+    results["conformal_model"] = best_name
     results["best_model"] = best_name
     (artifacts_dir / "track_a_model_results.json").write_text(
         json.dumps(results, indent=2), encoding="utf-8"
     )
     logger.info(
-        "Track A best model: %s (Macro-F1=%.4f, JamRecall=%.4f, Mob+Shad FPR=%.4f)",
+        "Track A best model: %s (Macro-F1=%.4f, JamRecall=%.4f, Mob+Shad FPR=%.4f, ConfCov=%.4f)",
         best_name,
         results["models"][best_name]["macro_f1"],
         results["models"][best_name]["jamming_recall"],
         results["models"][best_name]["fpr_mobility_and_shadowing"],
+        results["conformal"]["empirical_coverage"],
     )
     return results
 

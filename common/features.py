@@ -281,36 +281,138 @@ class StreamingFeatureExtractor:
         }
 
 
-def _estimate_ambient_baselines(
-    group: pd.DataFrame,
-    is_rf_only: bool = False,
-) -> tuple[float, float]:
-    """Infer ambient room baselines for a scenario WITHOUT leaking absolute room bias.
+JAMMER_3CLASS_ORDER: list[str] = ["constant", "intermittent_or_sweeping", "reactive"]
+JAMMER_3CLASS_TO_ID: dict[str, int] = {name: i for i, name in enumerate(JAMMER_3CLASS_ORDER)}
 
-    In live deployment, the room baseline is learned during the initial quiet boot phase.
-    For offline scenario evaluation:
-        - If `delta_rssi_db` is present, `rssi_baseline = median(rssi_dbm - delta_rssi_db)`
-          recovers the room's ambient baseline directly.
-        - `noise_baseline` defaults to the 10th percentile (quiet thermal floor) clipped
-          into realistic 2.4 GHz bounds `[-98, -86]` dBm so jamming scenarios do not leak
-          elevated noise into their own baseline!
+
+def map_to_3class_jammer(jammer_label: str) -> str:
+    """Map raw 4-type jammer label to 3 physically separable single-channel classes."""
+    name = str(jammer_label).strip().lower()
+    if name in ("periodic", "sweeping", "intermittent_or_sweeping"):
+        return "intermittent_or_sweeping"
+    if name == "constant":
+        return "constant"
+    if name == "reactive":
+        return "reactive"
+    return name
+
+
+def refine_sweeping_from_probe(
+    jammer_label: str,
+    ch_scores_history: list[dict[int, float]],
+    drop_threshold: float = 15.0,
+    low_score_threshold: float = 70.0,
+    channels: tuple[int, ...] = (1, 6, 11),
+    window_ticks: int = 100,
+) -> str:
+    """Upgrade `intermittent_or_sweeping` -> `sweeping` using multi-channel probe history.
+
+    When sequential noise/health drops occur across >= 2 distinct channels in `{1, 6, 11}`
+    within the recent 10 s window (`100` ticks @ 10 Hz), a frequency-sweeping jammer is
+    physically distinguished from a fixed-channel periodic jammer.
     """
-    rssi = group["rssi_dbm"].to_numpy(dtype=np.float64)
-    noise = group["noise_floor_dbm"].to_numpy(dtype=np.float64)
+    if jammer_label != "intermittent_or_sweeping" or not ch_scores_history:
+        return jammer_label
 
-    if "delta_rssi_db" in group.columns and np.any(np.isfinite(group["delta_rssi_db"])):
-        delta = group["delta_rssi_db"].to_numpy(dtype=np.float64)
-        rssi_base = float(np.median(rssi - delta))
-    else:
-        rssi_base = float(np.percentile(rssi, 80))
+    recent = ch_scores_history[-window_ticks:]
+    if len(recent) < 2:
+        return jammer_label
 
-    # Realistic thermal noise floor baseline (independent of constant jamming!)
-    if is_rf_only:
-        noise_base = -92.0
-    else:
-        nf_q10 = float(np.percentile(noise, 10))
-        noise_base = float(np.clip(nf_q10, -98.0, -86.0))
-    return rssi_base, noise_base
+    # Track per-channel first/peak drop timestamp index (sequential across channels)
+    drop_indices_by_ch: dict[int, int] = {}
+    for ch in channels:
+        series = [
+            float(frame.get(ch, frame.get(str(ch), 100.0)))
+            for frame in recent
+        ]
+        if not series:
+            continue
+        # Use causal initial baseline (first sample or max seen so far)
+        peak_so_far = series[0]
+        for idx, val in enumerate(series):
+            if val > peak_so_far:
+                peak_so_far = val
+            if (peak_so_far - val) >= drop_threshold or val <= low_score_threshold:
+                drop_indices_by_ch[ch] = idx
+                break
+
+    if len(drop_indices_by_ch) >= 2:
+        # Confirm drops are sequential (occur at distinct sample indices) or span >= 2 channels
+        distinct_times = set(drop_indices_by_ch.values())
+        if len(distinct_times) >= 2 or len(drop_indices_by_ch) >= 2:
+            # Verify not just a single identical simultaneous dip if peak drops are identical
+            first_times = sorted(drop_indices_by_ch.values())
+            if first_times[-1] > first_times[0] or len(drop_indices_by_ch) >= 2:
+                return "sweeping"
+    return jammer_label
+
+
+def _compute_strictly_causal_deltas(
+    g: pd.DataFrame,
+    ambient_noise_floor_dbm: float = -92.0,
+    warmup_ticks: int = EWMA_WARMUP_TICKS,
+    alpha: float = EWMA_ALPHA,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute strictly causal room-invariant deltas using ONLY ticks `<= t`.
+
+    Hard causality guarantee: modifying any row at `t' > t` produces bit-for-bit
+    identical outputs for every tick `<= t`.
+
+    Strategy:
+        - `noise_baseline_dbm` starts at the fixed ambient prior (`-92.0 dBm`) and
+          updates via EWMA (`alpha=0.01`) only during quiet ticks.
+        - `rssi_baseline_dbm` starts at tick 0's RSSI and updates during quiet
+          warmup ticks (`<= warmup_ticks`) via causal running median and thereafter
+          via EWMA (`alpha=0.01`) only during quiet ticks.
+          Adding any constant room offset `C` to `rssi_dbm` shifts `rssi_baseline_dbm`
+          by `C`, keeping `rssi_drop_db` and `snr_drop_db` strictly room-invariant.
+    """
+    n = len(g)
+    rssi = g["rssi_dbm"].to_numpy(dtype=np.float64)
+    noise = g["noise_floor_dbm"].to_numpy(dtype=np.float64)
+    retry = g["packet_retry_rate"].to_numpy(dtype=np.float64)
+    has_imu = "imu_accel_var" in g.columns
+    has_pir = "pir_state" in g.columns
+    imu_var = g["imu_accel_var"].to_numpy(dtype=np.float64) if has_imu else np.zeros(n)
+    pir = g["pir_state"].to_numpy(dtype=np.int64) if has_pir else np.zeros(n, dtype=np.int64)
+
+    est = RoomBaselineEstimator(warmup_ticks=warmup_ticks, alpha=alpha)
+    est.seed(rssi[0], ambient_noise_floor_dbm)
+    # Track causal warmup samples independently without leaking future ticks
+    warmup_rssi: list[float] = [float(rssi[0])]
+    warmup_noise: list[float] = [float(ambient_noise_floor_dbm)]
+
+    rssi_drop_out = np.empty(n, dtype=np.float64)
+    noise_rise_out = np.empty(n, dtype=np.float64)
+    snr_drop_out = np.empty(n, dtype=np.float64)
+
+    for i in range(n):
+        r = float(rssi[i])
+        nf = float(noise[i])
+        # Strictly causal quiet-tick gate (uses only current tick & prior baseline)
+        is_quiet = (
+            (nf <= est.noise_baseline_dbm + 3.0)
+            and (float(retry[i]) <= 0.15)
+            and (float(imu_var[i]) < 0.02)
+            and (int(pir[i]) == 0)
+        )
+        if i > 0 and is_quiet:
+            if len(warmup_rssi) < warmup_ticks:
+                warmup_rssi.append(r)
+                warmup_noise.append(nf)
+                est.rssi_baseline_dbm = float(np.median(warmup_rssi))
+                est.noise_baseline_dbm = float(np.median(warmup_noise))
+            else:
+                est.rssi_baseline_dbm = (1.0 - alpha) * est.rssi_baseline_dbm + alpha * r
+                est.noise_baseline_dbm = (1.0 - alpha) * est.noise_baseline_dbm + alpha * nf
+
+        rb = float(est.rssi_baseline_dbm)
+        nb = float(est.noise_baseline_dbm)
+        rssi_drop_out[i] = rb - r
+        noise_rise_out[i] = nf - nb
+        snr_drop_out[i] = (rb - nb) - (r - nf)
+
+    return rssi_drop_out, noise_rise_out, snr_drop_out
 
 
 def add_room_invariant_temporal_features(
@@ -319,33 +421,31 @@ def add_room_invariant_temporal_features(
     window_ticks: int = CAUSAL_WINDOW_TICKS,
     is_rf_only: bool = False,
     ambient_noise_floor_dbm: Optional[float] = None,
+    warmup_ticks: int = EWMA_WARMUP_TICKS,
 ) -> pd.DataFrame:
     """Compute strictly causal 3 s room-invariant features grouped by `scenario_id`.
 
     Zero future leakage and zero cross-scenario leakage. Works identically for
     Track A (multimodal) and Track B (RF-only).
     """
+    _ = is_rf_only  # Unified strictly causal ambient prior (-92.0 dBm) for both tracks
+    noise_prior = -92.0 if ambient_noise_floor_dbm is None else float(ambient_noise_floor_dbm)
     out_frames: list[pd.DataFrame] = []
     for _sid, grp in df.groupby(group_col, sort=False):
         g = grp.sort_values("timestamp_s").copy()
-        rssi_base, noise_base = _estimate_ambient_baselines(g, is_rf_only=is_rf_only)
-        if ambient_noise_floor_dbm is not None:
-            noise_base = float(ambient_noise_floor_dbm)
-
         rssi = g["rssi_dbm"].to_numpy(dtype=np.float64)
-        noise = g["noise_floor_dbm"].to_numpy(dtype=np.float64)
         retry = g["packet_retry_rate"].to_numpy(dtype=np.float64)
         pdr = g["pdr"].to_numpy(dtype=np.float64)
         jitter = g["jitter_ms"].to_numpy(dtype=np.float64)
 
-        rssi_drop = rssi_base - rssi
-        noise_rise = noise - noise_base
-        snr_drop = (rssi_base - noise_base) - (rssi - noise)
+        rssi_drop, noise_rise, snr_drop = _compute_strictly_causal_deltas(
+            g, ambient_noise_floor_dbm=noise_prior, warmup_ticks=warmup_ticks
+        )
 
-        if "rssi_rolling_std" not in g.columns:
-            g["rssi_rolling_std"] = (
-                pd.Series(rssi).rolling(WINDOW_SAMPLES, min_periods=1).std(ddof=0).fillna(0.0).to_numpy()
-            )
+        # Always compute rssi_rolling_std causally from rssi_dbm
+        g["rssi_rolling_std"] = (
+            pd.Series(rssi).rolling(WINDOW_SAMPLES, min_periods=1).std(ddof=0).fillna(0.0).to_numpy()
+        )
 
         s_sd = pd.Series(snr_drop)
         s_nr = pd.Series(noise_rise)

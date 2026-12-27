@@ -169,3 +169,50 @@ def test_physics_validator_rejects_impossible_rows():
     )
     res = validate_physical_consistency(bad_df)
     assert res["is_valid"].tolist() == [False, False]
+
+
+def test_strict_causality_no_future_peeking():
+    """Modifying ANY row at t' > t MUST produce bit-for-bit identical features at tick <= t."""
+    import numpy as np
+    from common.features import (
+        MULTIMODAL_TEMPORAL_FEATURES,
+        add_room_invariant_temporal_features,
+    )
+
+    n = 40
+    rng = np.random.default_rng(123)
+    base = pd.DataFrame(
+        {
+            "rssi_dbm": -58.0 + rng.normal(0.0, 0.8, size=n),
+            "noise_floor_dbm": -92.0 + rng.normal(0.0, 0.4, size=n),
+            "packet_retry_rate": np.clip(0.04 + rng.normal(0.0, 0.01, size=n), 0.0, 1.0),
+            "pdr": np.clip(0.96 + rng.normal(0.0, 0.01, size=n), 0.0, 1.0),
+            "jitter_ms": np.clip(2.0 + rng.normal(0.0, 0.3, size=n), 0.1, 100.0),
+            "imu_accel_mag_g": 1.0 + rng.normal(0.0, 0.005, size=n),
+            "imu_accel_var": np.full(n, 0.001),
+            "imu_gyro_rms_dps": np.full(n, 0.4),
+            "pir_state": np.zeros(n, dtype=np.int64),
+            "pir_active_duration_s": np.zeros(n),
+            "timestamp_s": np.round(np.arange(n) * 0.1, 3),
+            "scenario_id": "causal_test_0",
+        }
+    )
+
+    # Mutate all rows strictly AFTER cutoff tick t = 19 (t' >= 20)
+    mutated = base.copy()
+    mutated.loc[20:, "rssi_dbm"] -= 35.0
+    mutated.loc[20:, "noise_floor_dbm"] += 30.0
+    mutated.loc[20:, "packet_retry_rate"] = 0.99
+    mutated.loc[20:, "pdr"] = 0.01
+    mutated.loc[20:, "jitter_ms"] = 250.0
+    mutated.loc[20:, "imu_accel_var"] = 0.25
+    mutated.loc[20:, "pir_state"] = 1
+
+    f_base = add_room_invariant_temporal_features(base)
+    f_mut = add_room_invariant_temporal_features(mutated)
+
+    for col in MULTIMODAL_TEMPORAL_FEATURES:
+        a = f_base.loc[:19, col].to_numpy(dtype=np.float64)
+        b = f_mut.loc[:19, col].to_numpy(dtype=np.float64)
+        assert np.array_equal(a, b), f"Future peeking detected in feature '{col}'!"
+

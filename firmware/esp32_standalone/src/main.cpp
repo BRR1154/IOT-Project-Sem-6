@@ -113,17 +113,17 @@ static uint32_t g_last_tick_ms = 0;
 static uint32_t g_last_hop_ms = 0;
 static String g_cmd;
 
-static void IRAM_ATTR promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
+static void promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
     (void)type;
     if (!buf) return;
     const wifi_promiscuous_pkt_t *p = reinterpret_cast<const wifi_promiscuous_pkt_t *>(buf);
     bool retry = (p->rx_ctrl.sig_len >= 2) && ((p->payload[1] & 0x08) != 0);
-    portENTER_CRITICAL_ISR(&g_mux);
+    portENTER_CRITICAL(&g_mux);
     g_rssi_sum += p->rx_ctrl.rssi;
     g_noise_sum += p->rx_ctrl.noise_floor;
     g_pkt_cnt++;
     if (retry) g_retry_cnt++;
-    portEXIT_CRITICAL_ISR(&g_mux);
+    portEXIT_CRITICAL(&g_mux);
 }
 
 static void compute_chain_hash(const uint8_t prev[4], const uint8_t payload[12], uint8_t out[4]) {
