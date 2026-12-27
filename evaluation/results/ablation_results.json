@@ -1,43 +1,43 @@
 {
-  "test_rows": 2351,
-  "test_scenarios": 24,
+  "test_rows": 2438,
+  "test_scenarios": 25,
   "strictly_causal": true,
   "uses_raw_rssi": false,
   "causal_window_s": 3.0,
-  "rssi_threshold_dbm": -48.0,
+  "rssi_threshold_dbm": -60.0,
   "tiers": {
     "Tier 1: RSSI Threshold": {
-      "accuracy": 0.2050191407911527,
-      "macro_f1": 0.08867238877815292,
-      "jamming_recall": 1.0,
-      "fpr_normal": 0.9972222222222222,
-      "fpr_mobility": 0.8875,
-      "fpr_human_shadowing": 0.9930394431554525,
-      "fpr_mobility_and_shadowing": 0.9270199826238054,
+      "accuracy": 0.27399507793273176,
+      "macro_f1": 0.18959688512741601,
+      "jamming_recall": 0.5133333333333333,
+      "fpr_normal": 0.25,
+      "fpr_mobility": 0.35833333333333334,
+      "fpr_human_shadowing": 0.6206896551724138,
+      "fpr_mobility_and_shadowing": 0.48159057437407954,
       "confusion_matrix": [
         [
-          2,
+          360,
           0,
           0,
-          718
+          120
         ],
         [
-          81,
+          462,
           0,
           0,
-          639
+          258
         ],
         [
-          3,
+          242,
           0,
           0,
-          428
+          396
         ],
         [
+          292,
           0,
           0,
-          0,
-          480
+          308
         ]
       ],
       "class_names": [
@@ -46,22 +46,22 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "threshold_dbm": -48.0,
+      "threshold_dbm": -60.0,
       "per_jammer_type_recall": {
-        "constant": 1.0,
-        "periodic": 1.0,
+        "constant": 0.7833333333333333,
+        "periodic": 0.0,
         "reactive": 1.0,
-        "sweeping": 1.0
+        "sweeping": 0.0
       },
       "latency": {
-        "mean_ms": 0.00033096500828833086,
-        "p95_ms": 0.00039615038076590276,
-        "max_ms": 0.0013230001059127972
+        "mean_ms": 0.00032813996767799836,
+        "p95_ms": 0.0004025002908747409,
+        "max_ms": 0.0012840000636060722
       }
     },
     "Tier 2: RF-Only ML (pytorch_mlp_onnx)": {
-      "accuracy": 0.5104210974053595,
-      "macro_f1": 0.38894249324585106,
+      "accuracy": 0.44298605414273995,
+      "macro_f1": 0.35353753235547886,
       "jamming_recall": 1.0,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
@@ -69,7 +69,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -81,7 +81,7 @@
           0
         ],
         [
-          431,
+          638,
           0,
           0,
           0
@@ -90,7 +90,7 @@
           0,
           0,
           0,
-          480
+          600
         ]
       ],
       "class_names": [
@@ -107,9 +107,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.3906842499600316,
-        "p95_ms": 0.5239498996616018,
-        "max_ms": 1.2613859998964472
+        "mean_ms": 0.3843199699485922,
+        "p95_ms": 0.430041249956048,
+        "max_ms": 3.670351999971899
       }
     },
     "Tier 3A: Track A Multimodal (pytorch_mlp_onnx)": {
@@ -122,7 +122,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -136,14 +136,14 @@
         [
           0,
           0,
-          431,
+          638,
           0
         ],
         [
           0,
           0,
           0,
-          480
+          600
         ]
       ],
       "class_names": [
@@ -160,14 +160,14 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.4003696400195622,
-        "p95_ms": 0.5530391499178221,
-        "max_ms": 0.7859899997129105
+        "mean_ms": 0.36928018001162854,
+        "p95_ms": 0.44903499961037574,
+        "max_ms": 0.6794479995733127
       }
     },
     "Tier 3B: Track B Hybrid (RF+Gate)": {
-      "accuracy": 0.4866014461931093,
-      "macro_f1": 0.3734557675821342,
+      "accuracy": 0.4142739950779327,
+      "macro_f1": 0.338050806691762,
       "jamming_recall": 0.8833333333333333,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
@@ -175,7 +175,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -187,7 +187,7 @@
           0
         ],
         [
-          431,
+          638,
           0,
           0,
           0
@@ -195,8 +195,8 @@
         [
           0,
           0,
-          56,
-          424
+          70,
+          530
         ]
       ],
       "class_names": [
@@ -212,88 +212,65 @@
         "reactive": 0.8833333333333333,
         "sweeping": 0.8833333333333333
       },
-      "eeprom_events_logged": 8,
+      "eeprom_events_logged": 10,
       "eeprom_chain_valid": true,
-      "channel_hops_executed": 8,
+      "channel_hops_executed": 10,
       "latency": {
-        "mean_ms": 0.37815199498254515,
-        "p95_ms": 0.48031180017460423,
-        "max_ms": 1.360719999865978
+        "mean_ms": 0.40039079000507627,
+        "p95_ms": 0.48759665041870875,
+        "max_ms": 1.4703779997944366
       }
     }
   },
   "jammer_type_classifier_3class": {
     "features": [
-      "rssi_drop_db",
-      "noise_rise_db",
-      "snr_drop_db",
-      "rssi_rolling_std",
-      "packet_retry_rate",
-      "pdr",
-      "jitter_ms",
-      "snr_drop_mean_3s",
-      "snr_drop_std_3s",
-      "snr_drop_min_3s",
-      "snr_drop_max_3s",
-      "snr_drop_p90_3s",
-      "noise_rise_mean_3s",
-      "noise_rise_max_3s",
-      "noise_rise_p90_3s",
-      "retry_mean_3s",
-      "retry_max_3s",
-      "retry_p90_3s",
-      "pdr_min_3s",
-      "jitter_max_3s",
-      "rf_burst_duty_3s",
-      "noise_rise_min_3s",
       "noise_rise_std_3s",
       "noise_rise_iqr_3s",
       "noise_rise_cv_3s",
       "noise_rise_diff_abs_mean_3s",
       "noise_rise_diff_max_3s",
       "noise_rise_zero_frac_3s",
-      "retry_std_3s",
-      "snr_drop_diff_abs_mean_3s"
+      "rf_burst_duty_3s"
     ],
     "classes": [
       "constant",
       "intermittent_or_sweeping",
       "reactive"
     ],
-    "test_rows": 480,
+    "test_rows": 600,
     "test_counts": {
-      "constant": 120,
+      "constant": 240,
       "intermittent_or_sweeping": 240,
       "reactive": 120
     },
-    "accuracy": 0.9854166666666667,
-    "macro_f1": 0.9817998468954657,
+    "accuracy": 0.9933333333333333,
+    "macro_f1": 0.9930408035048458,
     "per_jammer_type_recall": {
       "constant": 1.0,
-      "intermittent_or_sweeping": 1.0,
-      "reactive": 0.9416666666666667
+      "intermittent_or_sweeping": 0.9916666666666667,
+      "reactive": 0.9833333333333333
     },
     "confusion_matrix": [
       [
-        120,
-        0,
-        0
-      ],
-      [
-        0,
         240,
+        0,
         0
       ],
       [
-        5,
         2,
-        113
+        238,
+        0
+      ],
+      [
+        1,
+        1,
+        118
       ]
     ],
     "latency": {
-      "mean_ms": 1.2839690649798285,
-      "p95_ms": 1.7674240998530868,
-      "max_ms": 2.3109809999368736
+      "mean_ms": 1.3395651650034779,
+      "p95_ms": 1.5054337499350368,
+      "max_ms": 1.7897260004247073
     }
   },
   "sweeping_refiner_test": {
@@ -340,37 +317,37 @@
     },
     {
       "sigma_db": 2.0,
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9987694831829368,
+      "macro_f1": 0.9986965504206884,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 3.0,
-      "accuracy": 0.9774564015312633,
-      "macro_f1": 0.9815722591029226,
+      "accuracy": 0.9975389663658737,
+      "macro_f1": 0.9973903285576347,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 5.0,
-      "accuracy": 0.8013611229264143,
-      "macro_f1": 0.8187884631241744,
+      "accuracy": 0.8954060705496308,
+      "macro_f1": 0.8719638486160799,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     }
   ],
   "conformal_coverage": {
     "alpha": 0.05,
-    "q_hat": 0.00040477514266967773,
-    "prob_threshold": 0.9995952248573303,
-    "n_test": 2351,
+    "q_hat": 0.0007702112197875977,
+    "prob_threshold": 0.9992297887802124,
+    "n_test": 2438,
     "empirical_coverage": 1.0,
     "avg_set_size": 1.0,
     "state_counts": {
-      "NORMAL": 1871,
+      "NORMAL": 1838,
       "SUSPICIOUS_PROBE": 0,
-      "CONFIRMED_JAMMING": 480
+      "CONFIRMED_JAMMING": 600
     },
     "suspicious_probe_pct": 0.0
   },

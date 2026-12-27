@@ -203,10 +203,21 @@ def _train_jammer_type_classifier(
     va_j = val_df[(val_df["label"] == LABEL_CONFIRMED_JAMMING) & (val_df["jammer_type"].isin(JAMMER_TYPE_ORDER))]
     te_j = test_df[(test_df["label"] == LABEL_CONFIRMED_JAMMING) & (test_df["jammer_type"].isin(JAMMER_TYPE_ORDER))]
 
-    tr_j, shape_cols = _add_jammer_shape_features(tr_j)
+    tr_j, _ = _add_jammer_shape_features(tr_j)
     va_j, _ = _add_jammer_shape_features(va_j)
     te_j, _ = _add_jammer_shape_features(te_j)
-    feats = list(STAGE1_RF_TEMPORAL_FEATURES) + shape_cols
+    # Use JSR-invariant 3 s temporal shape features (no absolute level features like
+    # noise_rise_db / noise_rise_min_3s / jitter_max_3s) so low-JSR reactive and
+    # constant jammers generalize cleanly across unseen room baselines.
+    feats = [
+        "noise_rise_std_3s",
+        "noise_rise_iqr_3s",
+        "noise_rise_cv_3s",
+        "noise_rise_diff_abs_mean_3s",
+        "noise_rise_diff_max_3s",
+        "noise_rise_zero_frac_3s",
+        "rf_burst_duty_3s",
+    ]
 
     X_tr = tr_j[feats].to_numpy(dtype=np.float32)
     y_tr = tr_j["jammer_type"].map(map_to_3class_jammer).map(JAMMER_3CLASS_TO_ID).to_numpy(dtype=np.int64)
@@ -216,10 +227,10 @@ def _train_jammer_type_classifier(
     clf = lgb.LGBMClassifier(
         objective="multiclass",
         num_class=3,
-        n_estimators=100,
-        max_depth=5,
-        num_leaves=15,
-        learning_rate=0.07,
+        n_estimators=60,
+        max_depth=3,
+        num_leaves=7,
+        learning_rate=0.08,
         random_state=seed,
         n_jobs=1,
         verbosity=-1,

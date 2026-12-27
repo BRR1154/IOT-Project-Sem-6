@@ -1,0 +1,74 @@
+[
+  {
+    "t": 11.4,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 11.5,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 11.6,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 11.7,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 11.8,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 11.9,
+    "label": "Normal_Static",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 0.0,
+    "reason": "rf_normal",
+    "triggered": false,
+    "channel": 1,
+    "esp32_csi": false,
+    "degraded": false
+  }
+]

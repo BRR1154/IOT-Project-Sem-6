@@ -23,25 +23,25 @@ Dual-mode edge node fusing Wi-Fi RF/CSI + 6-axis IMU + PIR to distinguish true R
 
 ---
 
-## Verified Software Freeze Evaluation (`2,351` Held-Out Windows, `24` Unseen Scenarios)
+## Verified Software Freeze Evaluation (`2,438` Held-Out Windows, `25` Unseen Scenarios)
 
 All models consume **strictly causal** (`test_strict_causality_no_future_peeking`: zero future peeking), room-invariant `3.0 s` (`30`-tick) features (**raw `rssi_dbm` excluded**).
 
 | System | Accuracy | Macro-F1 | Jamming Recall | FPR (Mobility) | FPR (Shadowing) | FPR (Mob+Shad) | Mean CPU Latency |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Tier 1: RSSI Threshold | 0.205 | 0.089 | 1.000 | 0.887 | 0.993 | 0.927 | 0.000 ms |
-| Tier 2: RF-Only ML (`pytorch_mlp_onnx`) | 0.510 | 0.389 | 1.000 | 0.000 | 0.000 | 0.000 | 0.391 ms |
-| **Tier 3A: Track A Multimodal (`pytorch_mlp_onnx`)** | **1.000** | **1.000** | **1.000** | **0.000** | **0.000** | **0.000** | **0.400 ms** |
-| **Tier 3B: Track B Hybrid (RF+Gate)** | 0.487 | 0.373 | **0.883** | **0.000** | **0.000** | **0.000** | **0.378 ms** |
+| Tier 1: RSSI Threshold | 0.274 | 0.190 | 0.513 | 0.358 | 0.621 | 0.482 | 0.000 ms |
+| Tier 2: RF-Only ML (`pytorch_mlp_onnx`) | 0.443 | 0.354 | 1.000 | 0.000 | 0.000 | 0.000 | 0.384 ms |
+| **Tier 3A: Track A Multimodal (`pytorch_mlp_onnx`)** | **1.000** | **1.000** | **1.000** | **0.000** | **0.000** | **0.000** | **0.369 ms** |
+| **Tier 3B: Track B Hybrid (RF+Gate)** | 0.414 | 0.338 | **0.883** | **0.000** | **0.000** | **0.000** | **0.400 ms** |
 
 ### Key Quantitative Highlights
-- **3-Class Jammer Fingerprinting (`constant`, `intermittent_or_sweeping`, `reactive`):** Accuracy **`0.985`**, Macro-F1 **`0.982`** (`constant=1.000`, `intermittent_or_sweeping=1.000`, `reactive=0.942`). Multi-channel probe refiner (`refine_sweeping_from_probe`) upgrades sequential drops across `≥ 2` of `{1, 6, 11}` to `sweeping`: **PASS**.
+- **3-Class Jammer Fingerprinting (`constant`, `intermittent_or_sweeping`, `reactive`, JSR-invariant 3 s shape features):** Accuracy **`0.993`**, Macro-F1 **`0.993`** (`constant=1.000`, `intermittent_or_sweeping=0.992`, `reactive=0.983`). Multi-channel probe refiner (`refine_sweeping_from_probe`) upgrades sequential drops across `≥ 2` of `{1, 6, 11}` to `sweeping`: **PASS**.
 - **Room-Shift Invariance (`+15 dBm` / `-15 dBm` on `rssi_dbm`):** Max accuracy drift **`0.00000`** (**PASS** — zero room-baseline overfitting).
-- **RF Noise Robustness Curve (`robustness_curve.png`):** `σ=0, 1, 2 dB` → `Acc=1.000` · `σ=3 dB` → `Acc=0.977` · `σ=5 dB` → `Acc=0.801`, with `Jamming Recall=1.000` and `Mob+Shad FPR=0.000` across every noise level!
-- **Split-Conformal Uncertainty Gate (`alpha=0.05`, [`common/conformal.py`](common/conformal.py)):** `q_hat=0.0004`, empirical coverage **`1.0000`**, avg set size `1.000`, borderline ticks routed to `SUSPICIOUS_PROBE` (`SCAN` + 1 s hold) instead of blind channel hops.
-- **TinyML C99 Export (`model_lgbm.h` via `m2cgen`):** Compiled with `gcc -O2` → **`100.00%` parity**, max probability diff **`4.92e-11`**, `.o` size **`417.66 KB`**.
+- **RF Noise Robustness Curve (`robustness_curve.png`):** `σ=0, 1 dB` → `Acc=1.000` · `σ=2 dB` → `Acc=0.999` · `σ=3 dB` → `Acc=0.998` · `σ=5 dB` → `Acc=0.895`, with `Jamming Recall=1.000` and `Mob+Shad FPR=0.000` across every noise level!
+- **Split-Conformal Uncertainty Gate (`alpha=0.05`, [`common/conformal.py`](common/conformal.py)):** `q_hat=0.0008`, empirical coverage **`1.0000`**, avg set size `1.000`, borderline ticks routed to `SUSPICIOUS_PROBE` (`SCAN` + 1 s hold) instead of blind channel hops.
+- **TinyML C99 Export (`model_lgbm.h` via `m2cgen`):** Compiled with `gcc -O2` → **`100.00%` parity**, max probability diff **`5.00e-11`**, `.o` size **`455.02 KB`** (header `490.26 KB`).
 - **Hardware Security Stress Tests:** PIR `> 4.5 s` timeout **PASS** · Physics-Aware Mobility Override **PASS** · AT24C32 1-bit SHA-256 tamper detection **PASS**.
-- **CI & Test Suite:** GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `pytest -v` (**33/33 passed**) + `python -m edge.demo_review1` on every push to `main`.
+- **Persisted Run Logs & CI:** Full end-to-end execution report saved in [`evaluation/results/full_run_report.md`](evaluation/results/full_run_report.md); GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `pytest -v` (**33/33 passed**) + `python -m edge.demo_review1` on every push to `main`.
 
 ---
 

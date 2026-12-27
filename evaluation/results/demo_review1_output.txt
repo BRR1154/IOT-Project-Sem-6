@@ -1,0 +1,15 @@
+
+=== Team-14-AIM-B | 1st-Review Software-Only End-to-End Demo ===
+Scenario                  Final State         Hops     Ch  Reason
+--------------------------------------------------------------------------------------------
+1. Normal_Static          Normal_Static          0   1->1  rf_normal
+2. Device_Mobility        Device_Mobility        0   1->1  imu_moving_suppressed
+3. Human_Shadowing (3s)   Human_Shadowing        0   1->1  pir_shadowing_suppressed
+4. PIR>4.5s Evasion       Confirmed_Jamming      9  1->11  confirmed_jamming_pir_timeout_override
+5. Mobility+Jamming       Confirmed_Jamming     10   1->6  confirmed_jamming_mobility_override
+--------------------------------------------------------------------------------------------
+AT24C32 Hash Chain (clean):    VALID=True (records=19, bad_idx=-1)
+AT24C32 Hash Chain (1-bit flip): VALID=False (detected tampered record idx=0)
+Conformal Calibration Loaded:  alpha=0.05 | q_hat=0.0008 | p_thresh=0.9992
+
+DEMO RESULT: PASS (all 5 scenarios + tamper check verified)

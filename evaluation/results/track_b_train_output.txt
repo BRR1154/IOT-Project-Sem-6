@@ -1,0 +1,82 @@
+{
+  "features": [
+    "rssi_drop_db",
+    "noise_rise_db",
+    "snr_drop_db",
+    "rssi_rolling_std",
+    "packet_retry_rate",
+    "pdr",
+    "jitter_ms",
+    "snr_drop_mean_3s",
+    "snr_drop_std_3s",
+    "snr_drop_min_3s",
+    "snr_drop_max_3s",
+    "snr_drop_p90_3s",
+    "noise_rise_mean_3s",
+    "noise_rise_max_3s",
+    "noise_rise_p90_3s",
+    "retry_mean_3s",
+    "retry_max_3s",
+    "retry_p90_3s",
+    "pdr_min_3s",
+    "jitter_max_3s",
+    "rf_burst_duty_3s"
+  ],
+  "uses_raw_rssi": false,
+  "causal_window_s": 3.0,
+  "models": {
+    "random_forest": {
+      "accuracy": 0.9993055555555556,
+      "macro_f1": 0.9993055552206573,
+      "recall": 0.9986111111111111,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 0.0004918805673884396,
+      "latency": {
+        "mean_ms": 11.453193070015004,
+        "p95_ms": 13.609103200178644,
+        "max_ms": 19.725426000150037
+      }
+    },
+    "lightgbm": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 0.0016589992920254795,
+      "latency": {
+        "mean_ms": 2.277457444997708,
+        "p95_ms": 2.549462400611446,
+        "max_ms": 3.616705000240472
+      }
+    },
+    "pytorch_mlp_onnx": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "roc_auc": 1.0,
+      "brier_score": 2.3838795826236492e-08,
+      "latency": {
+        "mean_ms": 0.49741681999421417,
+        "p95_ms": 0.6368755503444838,
+        "max_ms": 4.740281000522373
+      }
+    },
+    "pytorch_autoencoder": {
+      "accuracy": 0.9694444444444444,
+      "macro_f1": 0.9694158898354173,
+      "recall": 1.0,
+      "fpr": 0.06111111111111111,
+      "roc_auc": 1.0,
+      "brier_score": 0.03543015196919441,
+      "latency": {
+        "mean_ms": 0.6220355550294698,
+        "p95_ms": 0.8125468999878648,
+        "max_ms": 1.2172850001661573
+      }
+    }
+  },
+  "best_model": "pytorch_mlp_onnx"
+}

@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/antigravity/BRR1154/IOT-Project-Sem-6/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/antigravity/BRR1154/IOT-Project-Sem-6
+configfile: pyproject.toml
+testpaths: tests
+plugins: Faker-20.1.0, huggingface_hub-2.8.0, anyio-4.16.0, platformdirs-4.16.0
+collecting ... collected 33 items
+
+tests/test_ablation.py::test_ablation_outputs_exist_and_pass PASSED
+tests/test_conformal_gate.py::test_conformal_3way_operational_states PASSED
+tests/test_conformal_gate.py::test_conformal_empirical_coverage_on_held_out_test_split Conformal coverage=1.0000 | q_hat=0.0008 | suspicious_pct=0.00%
+PASSED
+tests/test_context_gate.py::test_benign_mobility_suppressed_vs_mobility_override_jamming PASSED
+tests/test_context_gate.py::test_pir_anti_evasion_timeout_over_4_5s PASSED
+tests/test_context_gate.py::test_sensor_watchdog_frozen_imu_stuck_pir_and_degraded_fallback PASSED
+tests/test_eeprom_hash_chain.py::test_16_byte_struct_pack_unpack_and_chain PASSED
+tests/test_eeprom_hash_chain.py::test_32_byte_page_boundary_splitting PASSED
+tests/test_eeprom_hash_chain.py::test_single_bit_tamper_detection_and_raw_dump PASSED
+tests/test_schema_and_hardware.py::test_exact_dual_mode_pin_and_bus_map PASSED
+tests/test_schema_and_hardware.py::test_exact_four_class_labels PASSED
+tests/test_schema_and_hardware.py::test_unified_schema_columns PASSED
+tests/test_schema_and_hardware.py::test_forensic_eeprom_16_byte_hash_chain_roundtrip PASSED
+tests/test_schema_and_hardware.py::test_mock_hal_eeprom_and_adaptive_channel_hop PASSED
+tests/test_schema_and_hardware.py::test_no_tensorflow_or_illegal_tx_references PASSED
+tests/test_schema_and_hardware.py::test_physics_validator_rejects_impossible_rows PASSED
+tests/test_schema_and_hardware.py::test_strict_causality_no_future_peeking PASSED
+tests/test_tinyml_parity.py::test_tinyml_c_header_parity_and_flash_size TinyML C99 parity=100.00% | max_score_diff=5.00e-11 | obj_size=455.02 KB
+PASSED
+tests/test_track_a_physics.py::test_2412_mhz_half_wavelength PASSED
+tests/test_track_a_physics.py::test_normal_static_vs_device_mobility_imu_coupling PASSED
+tests/test_track_a_physics.py::test_human_shadowing_pir_coupling PASSED
+tests/test_track_a_physics.py::test_all_four_jammer_models_valid_and_bounded[constant] PASSED
+tests/test_track_a_physics.py::test_all_four_jammer_models_valid_and_bounded[periodic] PASSED
+tests/test_track_a_physics.py::test_all_four_jammer_models_valid_and_bounded[reactive] PASSED
+tests/test_track_a_physics.py::test_all_four_jammer_models_valid_and_bounded[sweeping] PASSED
+tests/test_track_a_physics.py::test_sionna_rt_native_cpu_smoke PASSED
+tests/test_track_b_pipeline.py::test_generic_rf_harmonizer_room_invariant_schema PASSED
+tests/test_track_b_pipeline.py::test_alhazbi_iq_window_extractor PASSED
+tests/test_track_b_pipeline.py::test_context_gate_normal_and_mobility_suppression PASSED
+tests/test_track_b_pipeline.py::test_context_gate_quiet_confirm_1_5s_triggers_hop_and_eeprom PASSED
+tests/test_track_b_pipeline.py::test_context_gate_pir_timeout_anti_evasion_attack PASSED
+tests/test_virtual_probe.py::test_sweeping_refiner_upgrades_sequential_multichannel_drops PASSED
+tests/test_virtual_probe.py::test_virtual_esp32_probe_drives_pi3_runtime PASSED
+
+============================= 33 passed in 31.36s ==============================

@@ -40,7 +40,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -54,14 +54,14 @@
         [
           0,
           0,
-          431,
+          638,
           0
         ],
         [
           0,
           0,
           0,
-          480
+          600
         ]
       ],
       "class_names": [
@@ -77,9 +77,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 9.005601434996606,
-        "p95_ms": 11.571056200273233,
-        "max_ms": 25.98199900057807
+        "mean_ms": 8.751538009996693,
+        "p95_ms": 11.074431049928533,
+        "max_ms": 15.20179300041491
       }
     },
     "lightgbm": {
@@ -92,7 +92,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -106,14 +106,14 @@
         [
           0,
           0,
-          431,
+          638,
           0
         ],
         [
           0,
           0,
           0,
-          480
+          600
         ]
       ],
       "class_names": [
@@ -129,9 +129,9 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 1.2372762749510002,
-        "p95_ms": 1.5045758499582005,
-        "max_ms": 1.9399430002522422
+        "mean_ms": 1.318990444933661,
+        "p95_ms": 1.6502715498518226,
+        "max_ms": 2.053136999165872
       }
     },
     "pytorch_mlp_onnx": {
@@ -144,7 +144,7 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          720,
+          480,
           0,
           0,
           0
@@ -158,14 +158,14 @@
         [
           0,
           0,
-          431,
+          638,
           0
         ],
         [
           0,
           0,
           0,
-          480
+          600
         ]
       ],
       "class_names": [
@@ -181,97 +181,74 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.36958570999559015,
-        "p95_ms": 0.5503781499101021,
-        "max_ms": 1.0729630002970225
+        "mean_ms": 0.5492905449773389,
+        "p95_ms": 3.3357783000155723,
+        "max_ms": 4.492855000535201
       }
     }
   },
   "jammer_type_classifier": {
     "features": [
-      "rssi_drop_db",
-      "noise_rise_db",
-      "snr_drop_db",
-      "rssi_rolling_std",
-      "packet_retry_rate",
-      "pdr",
-      "jitter_ms",
-      "snr_drop_mean_3s",
-      "snr_drop_std_3s",
-      "snr_drop_min_3s",
-      "snr_drop_max_3s",
-      "snr_drop_p90_3s",
-      "noise_rise_mean_3s",
-      "noise_rise_max_3s",
-      "noise_rise_p90_3s",
-      "retry_mean_3s",
-      "retry_max_3s",
-      "retry_p90_3s",
-      "pdr_min_3s",
-      "jitter_max_3s",
-      "rf_burst_duty_3s",
-      "noise_rise_min_3s",
       "noise_rise_std_3s",
       "noise_rise_iqr_3s",
       "noise_rise_cv_3s",
       "noise_rise_diff_abs_mean_3s",
       "noise_rise_diff_max_3s",
       "noise_rise_zero_frac_3s",
-      "retry_std_3s",
-      "snr_drop_diff_abs_mean_3s"
+      "rf_burst_duty_3s"
     ],
     "classes": [
       "constant",
       "intermittent_or_sweeping",
       "reactive"
     ],
-    "test_rows": 480,
+    "test_rows": 600,
     "test_counts": {
-      "constant": 120,
+      "constant": 240,
       "intermittent_or_sweeping": 240,
       "reactive": 120
     },
-    "accuracy": 0.9854166666666667,
-    "macro_f1": 0.9817998468954657,
+    "accuracy": 0.9933333333333333,
+    "macro_f1": 0.9930408035048458,
     "per_jammer_type_recall": {
       "constant": 1.0,
-      "intermittent_or_sweeping": 1.0,
-      "reactive": 0.9416666666666667
+      "intermittent_or_sweeping": 0.9916666666666667,
+      "reactive": 0.9833333333333333
     },
     "confusion_matrix": [
       [
-        120,
-        0,
-        0
-      ],
-      [
-        0,
         240,
+        0,
         0
       ],
       [
-        5,
         2,
-        113
+        238,
+        0
+      ],
+      [
+        1,
+        1,
+        118
       ]
     ],
     "latency": {
-      "mean_ms": 1.2839690649798285,
-      "p95_ms": 1.7674240998530868,
-      "max_ms": 2.3109809999368736
+      "mean_ms": 1.3395651650034779,
+      "p95_ms": 1.5054337499350368,
+      "max_ms": 1.7897260004247073
     }
   },
   "conformal": {
     "alpha": 0.05,
-    "q_hat": 0.00040477514266967773,
-    "prob_threshold": 0.9995952248573303,
-    "n_test": 2351,
+    "q_hat": 0.0007702112197875977,
+    "prob_threshold": 0.9992297887802124,
+    "n_test": 2438,
     "empirical_coverage": 1.0,
     "avg_set_size": 1.0,
     "state_counts": {
-      "NORMAL": 1871,
+      "NORMAL": 1838,
       "SUSPICIOUS_PROBE": 0,
-      "CONFIRMED_JAMMING": 480
+      "CONFIRMED_JAMMING": 600
     },
     "suspicious_probe_pct": 0.0
   },

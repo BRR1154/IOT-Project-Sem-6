@@ -1,0 +1,74 @@
+[
+  {
+    "t": 7.4,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 7.5,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 7.6,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 7.7,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 7.8,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  },
+  {
+    "t": 7.9,
+    "label": "Confirmed_Jamming",
+    "conformal_state": "N/A",
+    "jammer_type": "none",
+    "rf_prob": 1.0,
+    "reason": "confirmed_jamming_quiet_verified",
+    "triggered": false,
+    "channel": 11,
+    "esp32_csi": false,
+    "degraded": false
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "model_path": "/home/antigravity/BRR1154/IOT-Project-Sem-6/track_a_synthetic/artifacts/track_a_lgbm.joblib",
+  "header_path": "/home/antigravity/BRR1154/IOT-Project-Sem-6/firmware/esp32_standalone/model_lgbm.h",
+  "num_features": 26,
+  "header_bytes": 502025,
+  "header_kb": 490.26
+}
