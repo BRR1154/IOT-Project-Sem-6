@@ -26,6 +26,18 @@ def test_sweeping_refiner_upgrades_sequential_multichannel_drops():
     ]
     assert refine_sweeping_from_probe("intermittent_or_sweeping", periodic_hist) == "intermittent_or_sweeping"
 
+    # Simultaneous drops across Ch 1, 6, 11 at the exact same tick MUST NOT return "sweeping"
+    simultaneous_wideband_hist = [
+        {1: 92.0, 6: 92.0, 11: 92.0},
+        {1: 20.0, 6: 22.0, 11: 18.0},
+        {1: 21.0, 6: 23.0, 11: 19.0},
+        {1: 92.0, 6: 92.0, 11: 92.0},
+    ]
+    assert (
+        refine_sweeping_from_probe("intermittent_or_sweeping", simultaneous_wideband_hist)
+        == "intermittent_or_sweeping"
+    )
+
     # Constant or reactive labels are untouched
     assert refine_sweeping_from_probe("constant", sweep_hist) == "constant"
     assert refine_sweeping_from_probe("reactive", sweep_hist) == "reactive"

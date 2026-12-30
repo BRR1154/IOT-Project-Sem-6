@@ -1,43 +1,43 @@
 {
-  "test_rows": 2438,
-  "test_scenarios": 25,
+  "test_rows": 5760,
+  "test_scenarios": 32,
   "strictly_causal": true,
   "uses_raw_rssi": false,
   "causal_window_s": 3.0,
-  "rssi_threshold_dbm": -60.0,
+  "rssi_threshold_dbm": -66.0,
   "tiers": {
     "Tier 1: RSSI Threshold": {
-      "accuracy": 0.27399507793273176,
-      "macro_f1": 0.18959688512741601,
-      "jamming_recall": 0.5133333333333333,
-      "fpr_normal": 0.25,
-      "fpr_mobility": 0.35833333333333334,
-      "fpr_human_shadowing": 0.6206896551724138,
-      "fpr_mobility_and_shadowing": 0.48159057437407954,
+      "accuracy": 0.3796875,
+      "macro_f1": 0.17050475552887945,
+      "jamming_recall": 0.0962962962962963,
+      "fpr_normal": 0.1672064777327935,
+      "fpr_mobility": 0.1819047619047619,
+      "fpr_human_shadowing": 0.3775280898876405,
+      "fpr_mobility_and_shadowing": 0.27164948453608245,
       "confusion_matrix": [
         [
-          360,
+          2057,
           0,
           0,
-          120
+          413
         ],
         [
-          462,
+          859,
           0,
           0,
-          258
+          191
         ],
         [
-          242,
+          554,
           0,
           0,
-          396
+          336
         ],
         [
-          292,
+          1220,
           0,
           0,
-          308
+          130
         ]
       ],
       "class_names": [
@@ -46,51 +46,51 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "threshold_dbm": -60.0,
+      "threshold_dbm": -66.0,
       "per_jammer_type_recall": {
-        "constant": 0.7833333333333333,
+        "constant": 0.0,
         "periodic": 0.0,
-        "reactive": 1.0,
+        "reactive": 0.28888888888888886,
         "sweeping": 0.0
       },
       "latency": {
-        "mean_ms": 0.0006548100145664648,
-        "p95_ms": 0.0015037000139273002,
-        "max_ms": 0.018077000277116895
+        "mean_ms": 0.0003407000986044295,
+        "p95_ms": 0.0005343006705516017,
+        "max_ms": 0.0014760007616132498
       }
     },
     "Tier 2: RF-Only ML (pytorch_mlp_onnx)": {
-      "accuracy": 0.44298605414273995,
-      "macro_f1": 0.35353753235547886,
-      "jamming_recall": 1.0,
+      "accuracy": 0.6626736111111111,
+      "macro_f1": 0.42914948842216893,
+      "jamming_recall": 0.9977777777777778,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
+          2470,
           0,
           0,
           0
         ],
         [
-          720,
+          1050,
           0,
           0,
           0
         ],
         [
-          638,
+          890,
           0,
           0,
           0
         ],
         [
+          3,
           0,
           0,
-          0,
-          600
+          1347
         ]
       ],
       "class_names": [
@@ -101,20 +101,20 @@
       ],
       "stage1_model": "pytorch_mlp_onnx",
       "per_jammer_type_recall": {
-        "constant": 1.0,
+        "constant": 0.995,
         "periodic": 1.0,
         "reactive": 1.0,
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.5350582899973233,
-        "p95_ms": 0.5711973002689726,
-        "max_ms": 8.43159000032756
+        "mean_ms": 0.6382393750936899,
+        "p95_ms": 2.5437935993977563,
+        "max_ms": 4.951901000822545
       }
     },
-    "Tier 3A: Track A Multimodal (pytorch_mlp_onnx)": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+    "Tier 3A: Track A Multimodal (lightgbm)": {
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
@@ -122,28 +122,28 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
+          2444,
+          1,
+          25,
+          0
+        ],
+        [
+          4,
+          1044,
+          2,
+          0
+        ],
+        [
+          69,
           0,
-          0,
+          821,
           0
         ],
         [
           0,
-          720,
-          0,
-          0
-        ],
-        [
           0,
           0,
-          638,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          600
+          1350
         ]
       ],
       "class_names": [
@@ -152,7 +152,7 @@
         "Human_Shadowing",
         "Confirmed_Jamming"
       ],
-      "track_a_model": "pytorch_mlp_onnx",
+      "track_a_model": "lightgbm",
       "per_jammer_type_recall": {
         "constant": 1.0,
         "periodic": 1.0,
@@ -160,43 +160,43 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.5296067100198343,
-        "p95_ms": 0.9025703999668598,
-        "max_ms": 5.2386770003067795
+        "mean_ms": 1.2455791099273483,
+        "p95_ms": 1.4564557999619863,
+        "max_ms": 3.2321789985871874
       }
     },
     "Tier 3B: Track B Hybrid (RF+Gate)": {
-      "accuracy": 0.9712879409351928,
-      "macro_f1": 0.9715117884521822,
-      "jamming_recall": 0.8833333333333333,
+      "accuracy": 0.8753472222222223,
+      "macro_f1": 0.8590537398232625,
+      "jamming_recall": 0.8244444444444444,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
-          0,
+          2307,
+          9,
+          154,
+          0
+        ],
+        [
+          73,
+          977,
           0,
           0
         ],
         [
-          0,
-          720,
-          0,
+          243,
+          2,
+          645,
           0
         ],
         [
           0,
-          0,
-          638,
-          0
-        ],
-        [
-          0,
-          0,
-          70,
-          530
+          18,
+          219,
+          1113
         ]
       ],
       "class_names": [
@@ -207,18 +207,18 @@
       ],
       "stage1_model": "pytorch_mlp_onnx",
       "per_jammer_type_recall": {
-        "constant": 0.8833333333333333,
-        "periodic": 0.8833333333333333,
-        "reactive": 0.8833333333333333,
-        "sweeping": 0.8833333333333333
+        "constant": 0.78,
+        "periodic": 0.78,
+        "reactive": 0.9688888888888889,
+        "sweeping": 0.6133333333333333
       },
-      "eeprom_events_logged": 10,
+      "eeprom_events_logged": 18,
       "eeprom_chain_valid": true,
-      "channel_hops_executed": 10,
+      "channel_hops_executed": 18,
       "latency": {
-        "mean_ms": 0.44346352508000564,
-        "p95_ms": 0.6473500496667838,
-        "max_ms": 0.948097000218695
+        "mean_ms": 0.373080570007005,
+        "p95_ms": 0.4292875012652075,
+        "max_ms": 0.5117660002724733
       }
     }
   },
@@ -237,40 +237,40 @@
       "intermittent_or_sweeping",
       "reactive"
     ],
-    "test_rows": 600,
+    "test_rows": 1350,
     "test_counts": {
-      "constant": 240,
-      "intermittent_or_sweeping": 240,
-      "reactive": 120
+      "constant": 600,
+      "intermittent_or_sweeping": 300,
+      "reactive": 450
     },
-    "accuracy": 0.9933333333333333,
-    "macro_f1": 0.9930408035048458,
+    "accuracy": 0.9703703703703703,
+    "macro_f1": 0.9669211112431871,
     "per_jammer_type_recall": {
-      "constant": 1.0,
-      "intermittent_or_sweeping": 0.9916666666666667,
-      "reactive": 0.9833333333333333
+      "constant": 0.9616666666666667,
+      "intermittent_or_sweeping": 0.98,
+      "reactive": 0.9755555555555555
     },
     "confusion_matrix": [
       [
-        240,
-        0,
+        577,
+        23,
+        0
+      ],
+      [
+        6,
+        294,
         0
       ],
       [
         2,
-        238,
-        0
-      ],
-      [
-        1,
-        1,
-        118
+        9,
+        439
       ]
     ],
     "latency": {
-      "mean_ms": 1.3395651650034779,
-      "p95_ms": 1.5054337499350368,
-      "max_ms": 1.7897260004247073
+      "mean_ms": 1.3147030849904695,
+      "p95_ms": 1.5780962500684834,
+      "max_ms": 2.231680000477354
     }
   },
   "sweeping_refiner_test": {
@@ -280,20 +280,20 @@
   },
   "room_shift_invariance_test": {
     "+0_dBm": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     "+15_dBm": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     "-15_dBm": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
@@ -303,53 +303,53 @@
   "noise_robustness_curve": [
     {
       "sigma_db": 0.0,
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 1.0,
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9583333333333334,
+      "macro_f1": 0.954631939953926,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 2.0,
-      "accuracy": 0.9987694831829368,
-      "macro_f1": 0.9986965504206884,
+      "accuracy": 0.9079861111111112,
+      "macro_f1": 0.9037292542454547,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 3.0,
-      "accuracy": 0.9975389663658737,
-      "macro_f1": 0.9973903285576347,
+      "accuracy": 0.8338541666666667,
+      "macro_f1": 0.8186818529427603,
       "jamming_recall": 1.0,
       "fpr_mobility_and_shadowing": 0.0
     },
     {
       "sigma_db": 5.0,
-      "accuracy": 0.8954060705496308,
-      "macro_f1": 0.8719638486160799,
+      "accuracy": 0.4762152777777778,
+      "macro_f1": 0.38810729959073104,
       "jamming_recall": 1.0,
-      "fpr_mobility_and_shadowing": 0.0
+      "fpr_mobility_and_shadowing": 0.6860824742268041
     }
   ],
   "conformal_coverage": {
     "alpha": 0.05,
-    "q_hat": 0.0007702112197875977,
-    "prob_threshold": 0.9992297887802124,
-    "n_test": 2438,
-    "empirical_coverage": 1.0,
-    "avg_set_size": 1.0,
+    "q_hat": 0.08994879815340084,
+    "prob_threshold": 0.9100512018465992,
+    "n_test": 5760,
+    "empirical_coverage": 0.9934027777777777,
+    "avg_set_size": 1.0411458333333334,
     "state_counts": {
-      "NORMAL": 1838,
-      "SUSPICIOUS_PROBE": 0,
-      "CONFIRMED_JAMMING": 600
+      "NORMAL": 4173,
+      "SUSPICIOUS_PROBE": 237,
+      "CONFIRMED_JAMMING": 1350
     },
-    "suspicious_probe_pct": 0.0
+    "suspicious_probe_pct": 4.114583333333333
   },
   "pir_timeout_anti_evasion_test": {
     "suppressed_at_3s_as_shadowing": true,

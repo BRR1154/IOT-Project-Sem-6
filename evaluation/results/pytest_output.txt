@@ -5,11 +5,11 @@ rootdir: /home/antigravity/BRR1154/IOT-Project-Sem-6
 configfile: pyproject.toml
 testpaths: tests
 plugins: Faker-20.1.0, huggingface_hub-2.8.0, anyio-4.16.0, platformdirs-4.16.0
-collecting ... collected 34 items
+collecting ... collected 38 items
 
 tests/test_ablation.py::test_ablation_outputs_exist_and_pass PASSED
 tests/test_conformal_gate.py::test_conformal_3way_operational_states PASSED
-tests/test_conformal_gate.py::test_conformal_empirical_coverage_on_held_out_test_split Conformal coverage=1.0000 | q_hat=0.0008 | suspicious_pct=0.00%
+tests/test_conformal_gate.py::test_conformal_empirical_coverage_on_held_out_test_split Conformal coverage=0.9934 | q_hat=0.0899 | suspicious_pct=4.11%
 PASSED
 tests/test_context_gate.py::test_benign_mobility_suppressed_vs_mobility_override_jamming PASSED
 tests/test_context_gate.py::test_pir_anti_evasion_timeout_over_4_5s PASSED
@@ -17,6 +17,14 @@ tests/test_context_gate.py::test_sensor_watchdog_frozen_imu_stuck_pir_and_degrad
 tests/test_eeprom_hash_chain.py::test_16_byte_struct_pack_unpack_and_chain PASSED
 tests/test_eeprom_hash_chain.py::test_32_byte_page_boundary_splitting PASSED
 tests/test_eeprom_hash_chain.py::test_single_bit_tamper_detection_and_raw_dump PASSED
+tests/test_no_trivial_shortcuts.py::test_no_trivial_3line_shortcut_on_track_a_test Trivial 3-line rule accuracy = 0.7611
+PASSED
+tests/test_no_trivial_shortcuts.py::test_positive_fade_sign_after_quiet_lead_in Mean rssi_drop_db | Human_Shadowing=+4.27 dB | Device_Mobility=+1.33 dB
+PASSED
+tests/test_no_trivial_shortcuts.py::test_nonzero_physical_feature_cooccurrence_across_classes Co-occurrence | pir==1: normal=154, jam=380 | high imu_accel_var: mob=458, jam=254
+PASSED
+tests/test_no_trivial_shortcuts.py::test_multimodal_ml_beats_trivial_shortcut_with_low_fpr Rule=0.7611 | LGBM Acc=0.9825 FPR=0.0000 | MLP Acc=0.9604 FPR=0.0000
+PASSED
 tests/test_schema_and_hardware.py::test_exact_dual_mode_pin_and_bus_map PASSED
 tests/test_schema_and_hardware.py::test_exact_four_class_labels PASSED
 tests/test_schema_and_hardware.py::test_unified_schema_columns PASSED
@@ -25,7 +33,7 @@ tests/test_schema_and_hardware.py::test_mock_hal_eeprom_and_adaptive_channel_hop
 tests/test_schema_and_hardware.py::test_no_tensorflow_or_illegal_tx_references PASSED
 tests/test_schema_and_hardware.py::test_physics_validator_rejects_impossible_rows PASSED
 tests/test_schema_and_hardware.py::test_strict_causality_no_future_peeking PASSED
-tests/test_tinyml_parity.py::test_tinyml_c_header_parity_and_flash_size TinyML C99 (track_a_lgbm_compact.joblib) parity=100.00% | max_score_diff=4.97e-11 | obj_size=111.76 KB
+tests/test_tinyml_parity.py::test_tinyml_c_header_parity_and_flash_size TinyML C99 (track_a_lgbm_compact.joblib) parity=100.00% | max_score_diff=5.00e-11 | obj_size=165.41 KB
 PASSED
 tests/test_track_a_physics.py::test_2412_mhz_half_wavelength PASSED
 tests/test_track_a_physics.py::test_normal_static_vs_device_mobility_imu_coupling PASSED
@@ -44,4 +52,4 @@ tests/test_virtual_probe.py::test_sweeping_refiner_upgrades_sequential_multichan
 tests/test_virtual_probe.py::test_virtual_esp32_probe_drives_pi3_runtime PASSED
 tests/test_virtual_probe.py::test_esp32_standalone_capture_parser PASSED
 
-============================= 34 passed in 12.33s ==============================
+============================= 38 passed in 11.65s ==============================

@@ -170,15 +170,20 @@ def validate_dataframe_schema(df: pd.DataFrame) -> tuple[bool, list[str]]:
     return len(errors) == 0, errors
 
 
-def validate_physical_consistency(df: pd.DataFrame) -> pd.DataFrame:
+def validate_physical_consistency(
+    df: pd.DataFrame,
+    allow_compound: bool = False,
+) -> pd.DataFrame:
     """Row-wise physics consistency check compatible with NeMo Data Designer validators.
 
     Returns a DataFrame containing `is_valid` (bool) and `violation_reason` (str).
-    Rejects physically impossible combinations:
+    When `allow_compound=False` (default), enforces strict pure-scenario rules:
       - Normal_Static (0) with excessive IMU motion variance or active jamming.
-      - Confirmed_Jamming (3) with active short-duration PIR pulse (< 4.5 s) or jammer_type == 'none'.
+      - Confirmed_Jamming (3) with active short-duration PIR pulse (< 4.0 s) or jammer_type == 'none'.
       - Human_Shadowing (2) with zero PIR trigger history or active jamming.
       - Device_Mobility (1) with near-zero IMU dynamics or active jamming.
+    When `allow_compound=True`, permits realistic multi-state/compound attacks (PIR
+    evasion, simultaneous mobility + jamming, benign PIR / desk-bump hard negatives).
     """
     reasons: list[str] = []
     valid_flags: list[bool] = []
@@ -209,19 +214,18 @@ def validate_physical_consistency(df: pd.DataFrame) -> pd.DataFrame:
             if jammer_type != "none":
                 issues.append("mobility_with_jammer")
         elif label == LABEL_HUMAN_SHADOWING:
-            if pir_state == 0 and pir_dur <= 0.0:
+            if not allow_compound and pir_state == 0 and pir_dur <= 0.0:
                 issues.append("shadowing_without_pir")
             if jammer_type != "none":
                 issues.append("shadowing_with_jammer")
         elif label == LABEL_CONFIRMED_JAMMING:
             if jammer_type == "none":
                 issues.append("jamming_with_none_type")
-            # Reject rows where PIR is active for a brief shadowing window (< 4.0 s)
-            # during a labeled Confirmed_Jamming event (unless timeout override > 4.5 s).
-            if pir_state == 1 and pir_dur < 4.0:
-                issues.append("jamming_during_short_pir_pulse")
-            if accel_var > IMU_MOVING_ACCEL_VAR_MIN:
-                issues.append("jamming_with_high_imu_var")
+            if not allow_compound:
+                if pir_state == 1 and pir_dur < 4.0:
+                    issues.append("jamming_during_short_pir_pulse")
+                if accel_var > IMU_MOVING_ACCEL_VAR_MIN:
+                    issues.append("jamming_with_high_imu_var")
         else:
             issues.append("unknown_label")
 

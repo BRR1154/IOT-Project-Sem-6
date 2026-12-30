@@ -99,6 +99,8 @@ class IndoorRoomConfig:
     tx_pos: tuple[float, float, float] = (1.0, 1.0, 2.2)
     rx_pos: tuple[float, float, float] = (4.8, 3.2, 1.0)
     engine: Literal["auto", "sionna", "analytic"] = "auto"
+    scenario_variant: str = "pure"
+    lead_in_s: float = 0.0
 
 
 def _build_room_xml(
@@ -556,6 +558,282 @@ def _snr_to_mac_metrics(
     return retry, pdr, jitter
 
 
+def _simulate_multistate_scenario(
+    config: IndoorRoomConfig,
+    solver: Optional[SionnaIndoorSceneSolver],
+    rng: np.random.Generator,
+) -> pd.DataFrame:
+    """Simulate a realistic multi-state 10 Hz scenario with mandatory quiet lead-in.
+
+    Supports hard negatives (`benign_pir`, `desk_bump`, `normal_clean`), positive-fade
+    `mobility_standard` & `shadowing_standard`, `jamming_standard`, Compound Attack A
+    (`jamming_pir_evasion`), Compound Attack B (`jamming_mobility_compound`), and
+    borderline `jamming_low_jsr_stealth` (JSR -3 to +4 dB).
+    """
+    dt = 1.0 / config.sample_rate_hz
+    n = int(round(config.duration_s * config.sample_rate_hz))
+    t = np.round(np.arange(n, dtype=np.float64) * dt, 4)
+    lead_in_ticks = int(round(max(0.0, config.lead_in_s) * config.sample_rate_hz))
+    lead_in_ticks = min(lead_in_ticks, max(0, n - 20))
+    active = np.arange(n) >= lead_in_ticks
+    variant = config.scenario_variant
+
+    labels = np.zeros(n, dtype=np.int64)
+    jammer_types = np.full(n, "none", dtype=object)
+    jsr_arr = np.zeros(n, dtype=np.float64)
+
+    # 1. Stationary base MPU6050 MEMS noise (~1.0 g gravity + realistic jitter)
+    ax = rng.normal(0.0, config.imu_accel_noise_g * 0.65, size=n)
+    ay = rng.normal(0.0, config.imu_accel_noise_g * 0.65, size=n)
+    az = 1.0 + rng.normal(0.0, config.imu_accel_noise_g * 0.65, size=n)
+    gx = rng.normal(0.0, config.imu_gyro_noise_dps * 0.9, size=n)
+    gy = rng.normal(0.0, config.imu_gyro_noise_dps * 0.9, size=n)
+    gz = rng.normal(0.0, config.imu_gyro_noise_dps * 0.9, size=n)
+
+    rx_pos = np.repeat(np.asarray(config.rx_pos, dtype=np.float64)[None, :], n, axis=0)
+    speed_mps = np.zeros(n, dtype=np.float64)
+    shadow_loss_db = np.zeros(n, dtype=np.float64)
+    pir_state = np.zeros(n, dtype=np.int32)
+    extra_fade_db = np.zeros(n, dtype=np.float64)
+    jammer_factor = np.zeros(n, dtype=np.float64)
+    noise_floor_dbm = np.full(n, config.noise_floor_dbm, dtype=np.float64)
+
+    def _inject_motion(mask: np.ndarray, *, body_fade: bool = True) -> None:
+        nonlocal rx_pos, speed_mps, ax, ay, az, gx, gy, gz, extra_fade_db
+        mob_cfg = IndoorRoomConfig(
+            **{**dataclasses.asdict(config), "label": LABEL_DEVICE_MOBILITY, "scenario_variant": "pure"}
+        )
+        m_pos, m_spd, _m_am, _m_gr = _generate_rx_kinematics(mob_cfg, t, rng)
+        step_freq_hz = rng.uniform(1.65, 2.15)
+        gait_amp = rng.uniform(0.18, 0.36) * (config.walking_speed_mps / 1.0)
+        m_ax = 0.55 * gait_amp * np.sin(2.0 * math.pi * step_freq_hz * t + 0.4) + rng.normal(0.0, config.imu_accel_noise_g, size=n)
+        m_ay = 0.45 * gait_amp * np.cos(2.0 * math.pi * step_freq_hz * t) + rng.normal(0.0, config.imu_accel_noise_g, size=n)
+        m_az = 1.0 + 0.85 * gait_amp * np.sin(4.0 * math.pi * step_freq_hz * t) + rng.normal(0.0, config.imu_accel_noise_g, size=n)
+        m_gx = rng.uniform(10.0, 22.0) * np.sin(2.0 * math.pi * step_freq_hz * t + 0.7) + rng.normal(0.0, config.imu_gyro_noise_dps, size=n)
+        m_gy = rng.uniform(14.0, 28.0) * np.cos(2.0 * math.pi * step_freq_hz * t) + rng.normal(0.0, config.imu_gyro_noise_dps, size=n)
+        m_gz = rng.uniform(8.0, 20.0) * np.sin(1.2 * t) + rng.normal(0.0, config.imu_gyro_noise_dps, size=n)
+
+        rx_pos[mask] = m_pos[mask]
+        speed_mps[mask] = m_spd[mask]
+        ax[mask], ay[mask], az[mask] = m_ax[mask], m_ay[mask], m_az[mask]
+        gx[mask], gy[mask], gz[mask] = m_gx[mask], m_gy[mask], m_gz[mask]
+        if body_fade:
+            # Moving handheld/node rotates body & steps away from AP -> net positive RSSI drop
+            doppler_hz = speed_mps[mask] / WAVELENGTH_M
+            phase_acc = np.cumsum(2.0 * math.pi * doppler_hz * dt)
+            base_walk_drop = rng.uniform(3.2, 7.5)
+            extra_fade_db[mask] += np.maximum(
+                0.0,
+                base_walk_drop + 2.8 * np.sin(phase_acc + rng.uniform(0.0, 2.0 * math.pi)) + 1.4 * np.sin(0.9 * t[mask]),
+            )
+
+    def _inject_desk_bumps() -> None:
+        nonlocal ax, ay, az, gx, gy, gz
+        n_bumps = int(rng.integers(2, 5))
+        for _ in range(n_bumps):
+            if n <= lead_in_ticks + 12:
+                break
+            b_start = int(rng.integers(lead_in_ticks, n - 10))
+            b_len = int(rng.integers(4, 12))
+            b_end = min(n, b_start + b_len)
+            sl = slice(b_start, b_end)
+            # Keep accel_var realistic (<= 0.008 g^2) and gyro 2-10 dps (hard negative!)
+            ax[sl] += rng.normal(0.0, rng.uniform(0.03, 0.055), size=b_end - b_start)
+            ay[sl] += rng.normal(0.0, rng.uniform(0.03, 0.055), size=b_end - b_start)
+            az[sl] += rng.normal(0.0, rng.uniform(0.03, 0.06), size=b_end - b_start)
+            g_amp = rng.uniform(3.8, 10.5)
+            gx[sl] += rng.normal(0.0, g_amp, size=b_end - b_start)
+            gy[sl] += rng.normal(0.0, g_amp, size=b_end - b_start)
+            gz[sl] += rng.normal(0.0, g_amp * 0.7, size=b_end - b_start)
+
+    def _inject_benign_pir_pulses(prob_count: int = 2) -> None:
+        for _ in range(prob_count):
+            if n <= lead_in_ticks + 15:
+                break
+            p_start = int(rng.integers(lead_in_ticks, n - 12))
+            p_len = int(rng.integers(10, 40))  # 1.0 - 4.0 s benign motion NOT blocking LoS
+            pir_state[p_start : min(n, p_start + p_len)] = 1
+
+    # 2. Populate variant-specific multimodal physics after quiet lead-in
+    if variant == "normal_clean":
+        # Occasional 1-tick PIR bounce + gentle ambient RF drift
+        if rng.random() < 0.45 and n > lead_in_ticks + 20:
+            bounce_idx = rng.integers(lead_in_ticks, n - 2, size=int(rng.integers(1, 3)))
+            pir_state[bounce_idx] = 1
+        extra_fade_db[active] += np.maximum(0.0, rng.normal(0.4, 0.9, size=int(active.sum())))
+
+    elif variant == "benign_pir":
+        # Hard Negative 1: PIR=1 for 1-4 s WITHOUT blocking AP line-of-sight
+        _inject_benign_pir_pulses(prob_count=int(rng.integers(2, 4)))
+        # Mild ambient 0.5-2.0 dB room flutter so RF stays clearly benign
+        extra_fade_db[active] += np.maximum(0.0, rng.normal(0.5, 0.7, size=int(active.sum())))
+
+    elif variant == "desk_bump":
+        # Hard Negative 2: resting desk-bump micro-vibrations (gyro 2-10 dps, accel_var <= 0.008)
+        _inject_desk_bumps()
+        if rng.random() < 0.30:
+            _inject_benign_pir_pulses(prob_count=1)
+
+    elif variant == "mobility_standard":
+        labels[active] = LABEL_DEVICE_MOBILITY
+        _inject_motion(active, body_fade=True)
+        # Occasional unrelated person walking nearby during mobility
+        if rng.random() < 0.25:
+            _inject_benign_pir_pulses(prob_count=1)
+
+    elif variant == "shadowing_standard":
+        hold_s = float(np.clip(config.pir_hold_s, 2.2, 4.0))
+        depth_db = float(np.clip(config.shadow_depth_db, 6.5, 15.0))
+        span_start = config.lead_in_s + 0.8
+        span_end = max(span_start + 1.5, config.duration_s - 2.0)
+        n_cross = 3 if config.duration_s >= 16.0 else 2
+        centers = np.linspace(span_start + 1.2, span_end - 1.2, n_cross) + rng.uniform(-0.4, 0.4, size=n_cross)
+        for tc in centers:
+            sigma_s = rng.uniform(0.55, 0.95)
+            pulse_loss = depth_db * np.exp(-0.5 * ((t - tc) / sigma_s) ** 2)
+            shadow_loss_db += pulse_loss
+            pir_start = max(config.lead_in_s, tc - rng.uniform(0.25, 0.55))
+            pir_end = min(config.duration_s, pir_start + hold_s)
+            win = (t >= pir_start) & (t <= pir_end)
+            pir_state[win] = 1
+            # Mark active crossing + PIR hold as Human_Shadowing (2); quiet gaps stay Normal_Static (0)
+            labels[win | ((t >= config.lead_in_s) & (pulse_loss >= 2.0))] = LABEL_HUMAN_SHADOWING
+        if rng.random() < 0.25:
+            _inject_desk_bumps()
+
+    elif variant in {"jamming_standard", "jamming_pir_evasion", "jamming_mobility_compound", "jamming_low_jsr_stealth"}:
+        eff_jsr = float(config.jsr_db)
+        if variant == "jamming_low_jsr_stealth":
+            eff_jsr = float(rng.uniform(-3.0, 4.0))
+            eff_jtype = str(rng.choice(["periodic", "reactive", "sweeping"]))
+        elif variant == "jamming_mobility_compound":
+            # Guarantee physics-aware mobility override signature (noise_rise >= 12 dB)
+            eff_jsr = max(eff_jsr, float(rng.uniform(4.0, 14.0)))
+            eff_jtype = str(rng.choice(["constant", "reactive", "periodic"]))
+        else:
+            eff_jtype = config.jammer_type if config.jammer_type != "none" else "constant"
+
+        jam_cfg = IndoorRoomConfig(
+            **{
+                **dataclasses.asdict(config),
+                "label": LABEL_CONFIRMED_JAMMING,
+                "jammer_type": eff_jtype,
+                "jsr_db": eff_jsr,
+                "scenario_variant": "pure",
+            }
+        )
+        tx_act = np.where(rng.random(n) < 0.85, 1.0, 0.40) if eff_jtype == "reactive" else (rng.random(n) < 0.78).astype(np.float64)
+        nf_all, jf_all = _compute_jammer_interference_db(
+            jam_cfg, t - config.lead_in_s, config.baseline_rssi_dbm, config.noise_floor_dbm, tx_act
+        )
+        # Apply jamming strictly after the quiet 3.0 s lead-in
+        noise_floor_dbm[active] = nf_all[active]
+        jammer_factor[active] = jf_all[active]
+        labels[active] = LABEL_CONFIRMED_JAMMING
+        jammer_types[active] = eff_jtype
+        jsr_arr[active] = eff_jsr
+
+        # Make jamming RSSI also fluctuate realistically (mild negative fade when overwhelmed)
+        extra_fade_db[active] += np.maximum(0.0, rng.normal(1.2, 1.1, size=int(active.sum())))
+
+        if variant == "jamming_pir_evasion":
+            # Compound Attack A: attacker jams continuously/intermittently while PIR=1 (> 4.5 s)
+            evasion_start = lead_in_ticks + int(rng.integers(0, 8))
+            evasion_len = int(rng.integers(60, max(65, n - evasion_start)))  # 6.0 s+ continuous PIR
+            pir_state[evasion_start : min(n, evasion_start + evasion_len)] = 1
+        elif variant == "jamming_mobility_compound":
+            # Compound Attack B: simultaneous high IMU motion + active broadband jamming
+            _inject_motion(active, body_fade=True)
+            if rng.random() < 0.30:
+                _inject_benign_pir_pulses(prob_count=1)
+        elif variant == "jamming_low_jsr_stealth":
+            # Borderline stealth jamming occasionally coincides with benign desk bump or PIR
+            if rng.random() < 0.35:
+                _inject_benign_pir_pulses(prob_count=1)
+            if rng.random() < 0.35:
+                _inject_desk_bumps()
+        else:
+            # Occasional realistic 1-tick PIR bounce or resting tremor
+            if rng.random() < 0.25 and n > lead_in_ticks + 10:
+                pir_state[int(rng.integers(lead_in_ticks, n - 2))] = 1
+    else:
+        raise ValueError(f"Unknown scenario_variant: {variant}")
+
+    # Occasional realistic 1-tick PIR electrical bounce (never in lead-in)
+    if variant not in {"shadowing_standard", "jamming_pir_evasion"} and rng.random() < 0.20:
+        b_idx = int(rng.integers(lead_in_ticks, max(lead_in_ticks + 1, n - 1)))
+        pir_state[b_idx] = 1
+
+    accel_mag_g = np.sqrt(ax**2 + ay**2 + az**2)
+    gyro_rms_dps = np.sqrt((gx**2 + gy**2 + gz**2) / 3.0)
+    imu_accel_var = (
+        pd.Series(accel_mag_g)
+        .rolling(window=WINDOW_SAMPLES, min_periods=1)
+        .var(ddof=0)
+        .fillna(0.0)
+        .to_numpy(dtype=np.float64)
+    )
+    pir_active_duration_s = compute_pir_active_duration(pir_state, dt_s=dt)
+
+    # 3. 2.412 GHz RF multipath channel (Sionna RT anchor + 7-ray trajectory fading)
+    active_solver = solver or SionnaIndoorSceneSolver(prefer_sionna=(config.engine != "analytic"))
+    anchor_gain_db = active_solver.compute_anchor_path_gain_db(config)
+    traj_gain_db = compute_analytic_room_path_gain_db(
+        config, rx_pos, blocker_active=np.clip(shadow_loss_db, 0.0, 18.0)
+    )
+    relative_channel_db = traj_gain_db - traj_gain_db[0]
+    anchor_bias_db = float(np.clip((anchor_gain_db - traj_gain_db[0]) * 0.1, -2.5, 2.5))
+
+    # Realistic 1-2 dB ambient RF fluctuation on every scenario
+    rf_noise_std = max(1.0, float(config.rssi_noise_std_db))
+    rssi_dbm = (
+        config.baseline_rssi_dbm
+        + anchor_bias_db
+        + relative_channel_db
+        - extra_fade_db
+        + rng.normal(0.0, rf_noise_std, size=n)
+    )
+    rssi_dbm = np.clip(rssi_dbm, -108.0, -25.0)
+    noise_floor_dbm = noise_floor_dbm + rng.normal(0.0, 0.6, size=n)
+
+    # 4. Derived sliding-window RF & MAC features
+    rf = compute_rolling_rf_features(
+        rssi_dbm=rssi_dbm,
+        noise_floor_dbm=noise_floor_dbm,
+        baseline_rssi_dbm=config.baseline_rssi_dbm,
+        window=WINDOW_SAMPLES,
+    )
+    retry_rate, pdr, jitter_ms = _snr_to_mac_metrics(rf["snr_db"], jammer_factor, rng)
+    if variant == "jamming_mobility_compound":
+        # Physically distinguish broadband active jamming during motion (retry >= 0.45)
+        retry_rate[active] = np.clip(np.maximum(retry_rate[active], 0.50 + rng.normal(0.18, 0.08, size=int(active.sum()))), 0.45, 0.99)
+        pdr[active] = np.clip(np.minimum(pdr[active], 1.0 - retry_rate[active] + 0.04), 0.02, 0.60)
+
+    df = pd.DataFrame(
+        {
+            "rssi_dbm": np.round(rf["rssi_dbm"], 4),
+            "delta_rssi_db": np.round(rf["delta_rssi_db"], 4),
+            "rssi_rolling_std": np.round(rf["rssi_rolling_std"], 4),
+            "noise_floor_dbm": np.round(rf["noise_floor_dbm"], 4),
+            "snr_db": np.round(rf["snr_db"], 4),
+            "packet_retry_rate": np.round(retry_rate, 4),
+            "pdr": np.round(pdr, 4),
+            "jitter_ms": np.round(jitter_ms, 4),
+            "imu_accel_mag_g": np.round(accel_mag_g, 5),
+            "imu_accel_var": np.round(imu_accel_var, 6),
+            "imu_gyro_rms_dps": np.round(gyro_rms_dps, 4),
+            "pir_state": pir_state.astype(np.int64),
+            "pir_active_duration_s": np.round(pir_active_duration_s, 4),
+            "timestamp_s": t,
+            "scenario_id": config.scenario_id,
+            "jammer_type": jammer_types,
+            "jsr_db": np.round(jsr_arr, 3),
+            "label": labels,
+        }
+    )
+    return df[UNIFIED_SCHEMA_COLUMNS]
+
+
 def simulate_scenario(
     config: IndoorRoomConfig,
     solver: Optional[SionnaIndoorSceneSolver] = None,
@@ -563,6 +841,8 @@ def simulate_scenario(
 ) -> pd.DataFrame:
     """Simulate a single synchronized 10 Hz multimodal scenario conforming to unified schema."""
     rng = np.random.default_rng(seed)
+    if config.scenario_variant != "pure":
+        return _simulate_multistate_scenario(config, solver=solver, rng=rng)
     dt = 1.0 / config.sample_rate_hz
     n = int(round(config.duration_s * config.sample_rate_hz))
     t = np.round(np.arange(n, dtype=np.float64) * dt, 4)
@@ -666,8 +946,6 @@ def simulate_scenario(
         }
     )
 
-    # For Human_Shadowing scenarios, retain samples inside active PIR/shadowing intervals
-    # only if requested by downstream pipeline; here return full synchronized timeline.
     return df[UNIFIED_SCHEMA_COLUMNS]
 
 

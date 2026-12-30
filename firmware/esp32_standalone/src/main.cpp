@@ -520,6 +520,7 @@ static uint8_t select_best_ch(uint8_t cur) {
 
 // 3-way split-conformal decision matching `common/conformal.py`
 static const char *conformal_decide(const double scores[MODEL_NUM_CLASSES], int pred_cls) {
+    (void)pred_cls;
     double thresh = 1.0 - (double)CONFORMAL_Q_HAT;
     if (thresh < 0.0) thresh = 0.0;
     if (thresh > 1.0) thresh = 1.0;
@@ -529,7 +530,8 @@ static const char *conformal_decide(const double scores[MODEL_NUM_CLASSES], int 
     for (int i = 0; i < MODEL_NUM_CLASSES; ++i) {
         if (scores[i] >= thresh) { in_set[i] = true; count++; }
     }
-    if (count == 0) in_set[pred_cls] = true;
+    // Empty set (no class clears 1 - q_hat) or multi-class set -> high uncertainty -> SUSPICIOUS_PROBE
+    if (count == 0 || count > 1) return "SUSPICIOUS_PROBE";
 
     const bool has_jam = in_set[3];
     const bool has_benign = in_set[0] || in_set[1] || in_set[2];
@@ -625,8 +627,8 @@ void loop() {
     const float retry = snap.pkt_count > 0 ? (float)snap.retry_count / snap.pkt_count : 0.0f;
     const float pdr = 1.0f - retry;
 
-    // Beacon inter-arrival jitter (ms) computed safely in task context
-    float jitter = 2.0f + 50.0f * retry * retry;
+    // Real passive 802.11 beacon inter-arrival jitter (ms) computed safely in task context
+    float jitter = 0.0f;
     if (snap.beacon_iat_cnt >= 2) {
         const float m_ms = ((float)snap.beacon_iat_sum_us / (float)snap.beacon_iat_cnt) / 1000.0f;
         const float m_sq = (float)snap.beacon_iat_sq_us / (float)snap.beacon_iat_cnt;

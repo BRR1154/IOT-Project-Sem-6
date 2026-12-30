@@ -6,10 +6,10 @@ All ready-to-use datasets, splits, audit reports, and diagnostic plots are commi
 Location: [`track_a_synthetic/artifacts/`](../track_a_synthetic/artifacts/)
 
 Generated with **NVIDIA Sionna RT (`sionna-rt 2.2.1`)** + **NVIDIA NeMo Data Designer (`data-designer 1.2.0`)**:
-- `dataset_full.parquet` / `dataset_full.csv` — **15,468** synchronized 10 Hz rows (160 validated scenarios)
-- `dataset_train.parquet` / `dataset_train.csv` — **10,721** rows (70%, grouped by `scenario_id`)
-- `dataset_val.parquet` / `dataset_val.csv` — **2,309** rows (15%, grouped by `scenario_id`)
-- `dataset_test.parquet` / `dataset_test.csv` — **2,438** rows (15%, grouped by `scenario_id`)
+- `dataset_full.parquet` / `dataset_full.csv` — **36,000** synchronized 10 Hz rows (200 multi-state & compound scenarios × 18.0 s, 3.0 s quiet lead-in)
+- `dataset_train.parquet` / `dataset_train.csv` — **25,020** rows (70%, grouped by `scenario_id`)
+- `dataset_val.parquet` / `dataset_val.csv` — **5,220** rows (15%, grouped by `scenario_id`)
+- `dataset_test.parquet` / `dataset_test.csv` — **5,760** rows (15%, grouped by `scenario_id`)
 - `dataset_audit.md`, `dataset_stats.json`, `ndd_config_summary.json`
 - Plots: `class_distribution.png`, `feature_correlation.png`, `sample_scenarios.png`
 

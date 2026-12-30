@@ -337,13 +337,12 @@ def refine_sweeping_from_probe(
                 break
 
     if len(drop_indices_by_ch) >= 2:
-        # Confirm drops are sequential (occur at distinct sample indices) or span >= 2 channels
+        # Require strictly sequential drops across >= 2 distinct channels
+        # (simultaneous drops at the exact same tick indicate wideband collapse, not sweeping).
         distinct_times = set(drop_indices_by_ch.values())
-        if len(distinct_times) >= 2 or len(drop_indices_by_ch) >= 2:
-            # Verify not just a single identical simultaneous dip if peak drops are identical
-            first_times = sorted(drop_indices_by_ch.values())
-            if first_times[-1] > first_times[0] or len(drop_indices_by_ch) >= 2:
-                return "sweeping"
+        first_times = sorted(distinct_times)
+        if len(distinct_times) >= 2 and first_times[-1] > first_times[0]:
+            return "sweeping"
     return jammer_label
 
 

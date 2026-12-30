@@ -31,37 +31,37 @@
   "causal_window_s": 3.0,
   "models": {
     "random_forest": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
-      "jamming_recall": 1.0,
+      "accuracy": 0.98125,
+      "macro_f1": 0.9787509018793583,
+      "jamming_recall": 0.9918518518518519,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
+          2458,
           0,
+          12,
+          0
+        ],
+        [
+          5,
+          1044,
+          1,
+          0
+        ],
+        [
+          79,
           0,
+          811,
           0
         ],
         [
           0,
-          720,
+          11,
           0,
-          0
-        ],
-        [
-          0,
-          0,
-          638,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          600
+          1339
         ]
       ],
       "class_names": [
@@ -71,20 +71,20 @@
         "Confirmed_Jamming"
       ],
       "per_jammer_type_recall": {
-        "constant": 1.0,
+        "constant": 0.9816666666666667,
         "periodic": 1.0,
         "reactive": 1.0,
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 8.751538009996693,
-        "p95_ms": 11.074431049928533,
-        "max_ms": 15.20179300041491
+        "mean_ms": 9.006639595017987,
+        "p95_ms": 12.02316174922089,
+        "max_ms": 19.54522500091116
       }
     },
     "lightgbm": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
+      "accuracy": 0.9824652777777778,
+      "macro_f1": 0.9803927984207756,
       "jamming_recall": 1.0,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
@@ -92,28 +92,28 @@
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
+          2444,
+          1,
+          25,
+          0
+        ],
+        [
+          4,
+          1044,
+          2,
+          0
+        ],
+        [
+          69,
           0,
-          0,
+          821,
           0
         ],
         [
           0,
-          720,
-          0,
-          0
-        ],
-        [
           0,
           0,
-          638,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          600
+          1350
         ]
       ],
       "class_names": [
@@ -129,43 +129,43 @@
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 1.318990444933661,
-        "p95_ms": 1.6502715498518226,
-        "max_ms": 2.053136999165872
+        "mean_ms": 1.4749291699899914,
+        "p95_ms": 2.8145315500296415,
+        "max_ms": 4.235353999320068
       }
     },
     "pytorch_mlp_onnx": {
-      "accuracy": 1.0,
-      "macro_f1": 1.0,
-      "jamming_recall": 1.0,
+      "accuracy": 0.9604166666666667,
+      "macro_f1": 0.9537275372826003,
+      "jamming_recall": 0.9,
       "fpr_normal": 0.0,
       "fpr_mobility": 0.0,
       "fpr_human_shadowing": 0.0,
       "fpr_mobility_and_shadowing": 0.0,
       "confusion_matrix": [
         [
-          480,
+          2443,
           0,
+          27,
+          0
+        ],
+        [
+          2,
+          1047,
+          1,
+          0
+        ],
+        [
+          63,
           0,
+          827,
           0
         ],
         [
           0,
-          720,
+          135,
           0,
-          0
-        ],
-        [
-          0,
-          0,
-          638,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          600
+          1215
         ]
       ],
       "class_names": [
@@ -175,15 +175,15 @@
         "Confirmed_Jamming"
       ],
       "per_jammer_type_recall": {
-        "constant": 1.0,
+        "constant": 0.78,
         "periodic": 1.0,
-        "reactive": 1.0,
+        "reactive": 0.9933333333333333,
         "sweeping": 1.0
       },
       "latency": {
-        "mean_ms": 0.5492905449773389,
-        "p95_ms": 3.3357783000155723,
-        "max_ms": 4.492855000535201
+        "mean_ms": 0.34888408511505986,
+        "p95_ms": 0.4913336495519615,
+        "max_ms": 0.7078769995132461
       }
     }
   },
@@ -202,56 +202,56 @@
       "intermittent_or_sweeping",
       "reactive"
     ],
-    "test_rows": 600,
+    "test_rows": 1350,
     "test_counts": {
-      "constant": 240,
-      "intermittent_or_sweeping": 240,
-      "reactive": 120
+      "constant": 600,
+      "intermittent_or_sweeping": 300,
+      "reactive": 450
     },
-    "accuracy": 0.9933333333333333,
-    "macro_f1": 0.9930408035048458,
+    "accuracy": 0.9703703703703703,
+    "macro_f1": 0.9669211112431871,
     "per_jammer_type_recall": {
-      "constant": 1.0,
-      "intermittent_or_sweeping": 0.9916666666666667,
-      "reactive": 0.9833333333333333
+      "constant": 0.9616666666666667,
+      "intermittent_or_sweeping": 0.98,
+      "reactive": 0.9755555555555555
     },
     "confusion_matrix": [
       [
-        240,
-        0,
+        577,
+        23,
+        0
+      ],
+      [
+        6,
+        294,
         0
       ],
       [
         2,
-        238,
-        0
-      ],
-      [
-        1,
-        1,
-        118
+        9,
+        439
       ]
     ],
     "latency": {
-      "mean_ms": 1.3395651650034779,
-      "p95_ms": 1.5054337499350368,
-      "max_ms": 1.7897260004247073
+      "mean_ms": 1.3147030849904695,
+      "p95_ms": 1.5780962500684834,
+      "max_ms": 2.231680000477354
     }
   },
   "conformal": {
     "alpha": 0.05,
-    "q_hat": 0.0007702112197875977,
-    "prob_threshold": 0.9992297887802124,
-    "n_test": 2438,
-    "empirical_coverage": 1.0,
+    "q_hat": 0.08994879815340084,
+    "prob_threshold": 0.9100512018465992,
+    "n_test": 5760,
+    "empirical_coverage": 0.9824652777777778,
     "avg_set_size": 1.0,
     "state_counts": {
-      "NORMAL": 1838,
+      "NORMAL": 4410,
       "SUSPICIOUS_PROBE": 0,
-      "CONFIRMED_JAMMING": 600
+      "CONFIRMED_JAMMING": 1350
     },
     "suspicious_probe_pct": 0.0
   },
-  "conformal_model": "pytorch_mlp_onnx",
-  "best_model": "pytorch_mlp_onnx"
+  "conformal_model": "lightgbm",
+  "best_model": "lightgbm"
 }

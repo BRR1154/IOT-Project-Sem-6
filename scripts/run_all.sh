@@ -8,8 +8,8 @@ PY="${PYTHON:-.venv/bin/python}"
 OUT_DIR="evaluation/results"
 mkdir -p "$OUT_DIR"
 
-echo "=== [1/8] Generating Track A synthetic dataset (Sionna RT + NeMo Data Designer) ==="
-"$PY" -m track_a_synthetic.nemo_dd_pipeline --num-scenarios 160 --duration-s 12.0 --engine auto
+echo "=== [1/8] Generating Track A synthetic dataset (Sionna RT + NeMo Data Designer, 200 x 18s) ==="
+"$PY" -m track_a_synthetic.nemo_dd_pipeline --num-scenarios 200 --duration-s 18.0 --engine auto
 
 echo "=== [2/8] Training Track A edge models (RF, LightGBM, PyTorch MLP -> ONNX, 3-class Jammer, Conformal) ==="
 "$PY" -m track_a_synthetic.train_track_a | tee "$OUT_DIR/track_a_train_output.txt"

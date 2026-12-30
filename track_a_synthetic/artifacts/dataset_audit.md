@@ -4,27 +4,27 @@
 **Generators:** NVIDIA Sionna RT (`sionna-rt` available: `True`, active engine: `['sionna-rt']`) + NVIDIA NeMo Data Designer (`data-designer`)
 
 ## Summary
-- **Scenarios Generated (NDD):** 160
-- **Scenarios Passed QA Gate:** 160
-- **Raw 10 Hz Rows Before Physics Filtering:** 15468
+- **Scenarios Generated (NDD):** 200
+- **Scenarios Passed QA Gate:** 200
+- **Raw 10 Hz Rows Before Physics Filtering:** 36000
 - **Rows Rejected by Physics Validator:** 0
-- **Final Clean Rows:** 15468
+- **Final Clean Rows:** 36000
 - **Leak-Free Scenario Overlap Check (train/val/test):** `True`
-- **Split Sizes (70/15/15 grouped by `scenario_id`):** Train=10721, Val=2309, Test=2438
+- **Split Sizes (70/15/15 grouped by `scenario_id`):** Train=25020, Val=5220, Test=5760
 
 ## Class Distribution
 | Label | Class Name | Total | Train | Val | Test |
 |---:|---|---:|---:|---:|---:|
-| `0` | `Normal_Static` | 3240 | 2280 | 480 | 480 |
-| `1` | `Device_Mobility` | 4200 | 2880 | 600 | 720 |
-| `2` | `Human_Shadowing` | 3708 | 2561 | 509 | 638 |
-| `3` | `Confirmed_Jamming` | 4320 | 3000 | 720 | 600 |
+| `0` | `Normal_Static` | 15661 | 10873 | 2318 | 2470 |
+| `1` | `Device_Mobility` | 6300 | 4350 | 900 | 1050 |
+| `2` | `Human_Shadowing` | 6389 | 4547 | 952 | 890 |
+| `3` | `Confirmed_Jamming` | 7650 | 5250 | 1050 | 1350 |
 
 ## Key Physical Coupling Verification
-- `Device_Mobility` mean `imu_accel_var`: `0.05671 g²` (vs `Normal_Static`: `0.00004 g²`)
-- `Human_Shadowing` PIR active fraction: `1.000` (vs `Confirmed_Jamming`: `0.000`)
-- `Confirmed_Jamming` mean SNR: `4.79 dB` (vs `Normal_Static`: `34.11 dB`)
-- Baseline RSSI span (room-invariance diversity): `[-99.3, -25.0] dBm`
+- `Device_Mobility` mean `imu_accel_var`: `0.02825 g²` (vs `Normal_Static`: `0.00018 g²`)
+- `Human_Shadowing` PIR active fraction: `0.760` (vs `Confirmed_Jamming`: `0.258`)
+- `Confirmed_Jamming` mean SNR: `2.15 dB` (vs `Normal_Static`: `33.91 dB`)
+- Baseline RSSI span (room-invariance diversity): `[-100.2, -25.0] dBm`
 
 ## Diagnostic Plots
 - `class_distribution.png`

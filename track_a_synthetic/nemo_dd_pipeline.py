@@ -77,7 +77,7 @@ def _make_scenario_generator(
 
     @dd.custom_column_generator(
         required_columns=[
-            "label_name",
+            "scenario_variant",
             "wall_material",
             "room_length_m",
             "room_width_m",
@@ -99,12 +99,17 @@ def _make_scenario_generator(
         with idx_lock:
             idx = counter["idx"]
             counter["idx"] += 1
-        label_name = str(row["label_name"])
-        label = CLASS_NAME_TO_ID[label_name]
+        variant = str(row["scenario_variant"])
+        if variant in {"normal_clean", "benign_pir", "desk_bump"}:
+            label = 0
+        elif variant == "mobility_standard":
+            label = 1
+        elif variant == "shadowing_standard":
+            label = 2
+        else:
+            label = LABEL_CONFIRMED_JAMMING
         scenario_id = f"scn_{label}_{idx:04d}"
-        jammer_type = (
-            str(row["jammer_type_raw"]) if label == LABEL_CONFIRMED_JAMMING else "none"
-        )
+        jammer_type = str(row["jammer_type_raw"]) if label == LABEL_CONFIRMED_JAMMING else "none"
 
         cfg = IndoorRoomConfig(
             scenario_id=scenario_id,
@@ -126,26 +131,19 @@ def _make_scenario_generator(
             rssi_noise_std_db=float(row["rssi_noise_std_db"]),
             duration_s=duration_s,
             engine=engine,
+            scenario_variant=variant,
+            lead_in_s=3.0,
         )
 
+        # Keep FULL multi-state timeline including mandatory 3.0 s quiet lead-in!
         df = simulate_scenario(cfg, solver=solver, seed=base_seed + idx * 17)
-
-        # For Human_Shadowing scenarios, retain the active crossing/PIR windows so
-        # every row represents physically grounded shadowing with active PIR context.
-        # For a small fraction (~5%) of raw samples we leave normal transition rows to
-        # be audited/filtered by the NeMo Data Designer validator downstream.
-        if label == LABEL_HUMAN_SHADOWING:
-            active_mask = df["pir_state"] == 1
-            if active_mask.any():
-                df = df[active_mask].reset_index(drop=True)
 
         shard_path = shard_dir / f"{scenario_id}.parquet"
         df.to_parquet(shard_path, index=False)
 
-        # NeMo Data Designer 1.2.0 requires cell-by-cell custom generators to
-        # return the input row dict with the target column key added.
         row["physics_scenario"] = {
             "scenario_id": scenario_id,
+            "scenario_variant": variant,
             "shard_path": str(shard_path),
             "engine_used": solver.last_engine_used,
             "n_rows": int(len(df)),
@@ -184,16 +182,12 @@ def _ndd_physics_validator(df: pd.DataFrame) -> pd.DataFrame:
             rejected_rows_list.append(len(shard_df))
             reason_list.append(";".join(schema_errs))
             continue
-        row_checks = validate_physical_consistency(shard_df)
+        row_checks = validate_physical_consistency(shard_df, allow_compound=True)
         n_bad = int((~row_checks["is_valid"]).sum())
         valid_frac = 1.0 - (n_bad / max(len(shard_df), 1))
-        # Scenario passes QA gate when >= 80% of rows satisfy strict physics rules;
-        # individual edge/bad rows are stripped during final materialization.
         is_valid_list.append(valid_frac >= 0.80)
         rejected_rows_list.append(n_bad)
-        bad_reasons = sorted(
-            set(r for r in row_checks["violation_reason"] if r)
-        )
+        bad_reasons = sorted(set(r for r in row_checks["violation_reason"] if r))
         reason_list.append(",".join(bad_reasons[:3]))
 
     return pd.DataFrame(
@@ -215,21 +209,24 @@ def build_ndd_config(
     """Construct the declarative NVIDIA NeMo Data Designer configuration."""
     builder = dd.DataDesignerConfigBuilder()
 
-    # Balanced operational classes (25% each)
+    # Realistic multi-state scenario variants including hard negatives & compound attacks
     builder.add_column(
         dd.SamplerColumnConfig(
-            name="label_name",
+            name="scenario_variant",
             sampler_type=dd.SamplerType.CATEGORY,
             params=dd.CategorySamplerParams(
                 values=[
-                    "Normal_Static",
-                    "Device_Mobility",
-                    "Human_Shadowing",
-                    "Confirmed_Jamming",
+                    "normal_clean",
+                    "benign_pir",
+                    "desk_bump",
+                    "mobility_standard",
+                    "shadowing_standard",
+                    "jamming_standard",
+                    "jamming_pir_evasion",
+                    "jamming_mobility_compound",
+                    "jamming_low_jsr_stealth",
                 ],
-                # Human_Shadowing crops to active PIR crossing pulses (~50% of scenario time),
-                # so upsampling its scenario share keeps final 10 Hz row counts balanced (~25% each).
-                weights=[0.20, 0.20, 0.40, 0.20],
+                weights=[0.06, 0.10, 0.10, 0.16, 0.26, 0.10, 0.08, 0.07, 0.07],
             ),
         )
     )
@@ -488,8 +485,8 @@ def _generate_plots_and_audit(
 
 
 def run_track_a_pipeline(
-    num_scenarios: int = 160,
-    duration_s: float = 12.0,
+    num_scenarios: int = 200,
+    duration_s: float = 18.0,
     engine: Literal["auto", "sionna", "analytic"] = "auto",
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
     seed: int = 42,
@@ -516,6 +513,7 @@ def run_track_a_pipeline(
                 {
                     "num_scenarios": num_scenarios,
                     "duration_s": duration_s,
+                    "lead_in_s": 3.0,
                     "engine": engine,
                     "sionna_rt_available": SIONNA_RT_AVAILABLE,
                     "seed": seed,
@@ -545,6 +543,7 @@ def run_track_a_pipeline(
         rejected_rows = 0
         scenarios_passed = 0
         engines_used: set[str] = set()
+        scn_variant_map: dict[str, str] = {}
 
         for row in scn_df.itertuples(index=False):
             payload = row.physics_scenario
@@ -560,10 +559,12 @@ def run_track_a_pipeline(
             scenarios_passed += 1
             shard_df = pd.read_parquet(payload["shard_path"])
             raw_rows += len(shard_df)
-            checks = validate_physical_consistency(shard_df)
+            checks = validate_physical_consistency(shard_df, allow_compound=True)
             clean_df = shard_df[checks["is_valid"]].reset_index(drop=True)
             rejected_rows += len(shard_df) - len(clean_df)
             if not clean_df.empty:
+                sid = str(payload["scenario_id"])
+                scn_variant_map[sid] = str(payload.get("scenario_variant", "unknown"))
                 frames.append(clean_df[UNIFIED_SCHEMA_COLUMNS])
 
     if not frames:
@@ -576,9 +577,9 @@ def run_track_a_pipeline(
     if not ok:
         raise ValueError(f"Final Track A dataset failed schema check: {errs}")
 
-    # Balance check summary + leak-free 70/15/15 split grouped by scenario_id
-    # and stratified by (label, jammer_type) so all 4 jammer types appear in every split.
-    full_df["_strata"] = full_df["label"].astype(str) + "_" + full_df["jammer_type"].astype(str)
+    # Leak-free 70/15/15 split grouped by scenario_id and stratified by scenario_variant
+    # so EVERY split includes hard negatives, compound attacks, and low-JSR stealth jamming.
+    full_df["_strata"] = full_df["scenario_id"].map(scn_variant_map).fillna("unknown")
     train_df, val_df, test_df = group_train_val_test_split(
         full_df,
         group_col="scenario_id",
@@ -586,6 +587,9 @@ def run_track_a_pipeline(
         train_frac=0.70,
         val_frac=0.15,
         seed=seed,
+    )
+    variant_counts = (
+        full_df.drop_duplicates("scenario_id")["_strata"].value_counts().sort_index().to_dict()
     )
     for part in (full_df, train_df, val_df, test_df):
         part.drop(columns=["_strata"], inplace=True)
@@ -617,6 +621,7 @@ def run_track_a_pipeline(
         "test_rows": int(len(test_df)),
         "overlap_check_passed": overlap_ok,
         "engines_used": sorted(engines_used),
+        "scenario_variant_counts": {k: int(v) for k, v in variant_counts.items()},
         "class_counts": {
             CLASS_ID_TO_NAME[c]: int((full_df["label"] == c).sum()) for c in range(4)
         },
@@ -633,8 +638,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Generate Track A synthetic multimodal dataset via Sionna RT + NeMo Data Designer."
     )
-    parser.add_argument("--num-scenarios", type=int, default=160)
-    parser.add_argument("--duration-s", type=float, default=12.0)
+    parser.add_argument("--num-scenarios", type=int, default=200)
+    parser.add_argument("--duration-s", type=float, default=18.0)
     parser.add_argument(
         "--engine", choices=["auto", "sionna", "analytic"], default="auto"
     )

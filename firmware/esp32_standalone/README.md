@@ -1,6 +1,8 @@
 # Mode 2 — Standalone ESP32 Sensor Fusion & TinyML Fallback
 
-Single-ESP32 (**IETE CBE / JRM Tech ESP-WROOM-32**) deployment verified **4/4 PASS** on dual hardware I2C buses, reading all 4 sensors directly, running callback-safe Wi-Fi CSI + `model_lgbm.h` natively in C99, applying the **split-conformal 3-way uncertainty gate** (`CONFORMAL_Q_HAT`), running **SensorWatchdog** parity, performing adaptive `Ch 1 / 6 / 11` failover, and logging 16-byte SHA-256 hash-chained forensic records to AT24C32 EEPROM (`mbedtls/sha256.h`).
+![Verified ESP-WROOM-32 Dual-I2C Hardware Bench](../../docs/assets/esp32_dual_i2c_bench.png)
+
+Single-ESP32 (**IETE CBE / JRM Tech ESP-WROOM-32**) deployment verified **4/4 PASS** on dual hardware I2C buses, reading all 4 sensors directly, running callback-safe Wi-Fi CSI + real passive beacon jitter + `model_lgbm.h` natively in C99, applying the **split-conformal 3-way uncertainty gate** (`CONFORMAL_Q_HAT`), running **SensorWatchdog** parity, performing adaptive `Ch 1 / 6 / 11` failover, and logging 16-byte SHA-256 hash-chained forensic records to AT24C32 EEPROM (`mbedtls/sha256.h`).
 
 ## Verified Dual-I2C Bench Wiring Map
 | Module | Bus / Pin | Address / Spec |

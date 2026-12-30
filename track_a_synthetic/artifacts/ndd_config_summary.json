@@ -1,11 +1,12 @@
 {
-  "num_scenarios": 160,
-  "duration_s": 12.0,
+  "num_scenarios": 200,
+  "duration_s": 18.0,
+  "lead_in_s": 3.0,
   "engine": "auto",
   "sionna_rt_available": true,
   "seed": 42,
   "columns": [
-    "label_name",
+    "scenario_variant",
     "wall_material",
     "room_length_m",
     "room_width_m",

@@ -3,21 +3,21 @@
   "header_path": "/home/antigravity/BRR1154/IOT-Project-Sem-6/firmware/esp32_standalone/model_lgbm.h",
   "compact": true,
   "num_features": 26,
-  "conformal_q_hat": 0.0007702112197875977,
-  "header_bytes": 127685,
-  "header_kb": 124.69,
+  "conformal_q_hat": 0.08994879815340084,
+  "header_bytes": 130165,
+  "header_kb": 127.11,
   "compact_metrics": {
     "n_estimators": 25,
     "max_depth": 4,
     "num_leaves": 10,
     "learning_rate": 0.15,
-    "accuracy": 1.0,
-    "macro_f1": 1.0,
+    "accuracy": 0.9817708333333334,
+    "macro_f1": 0.9796313652228735,
     "jamming_recall": 1.0,
     "fpr_mobility_and_shadowing": 0.0
   },
   "n_samples": 200,
   "parity_pct": 100.0,
-  "max_score_diff": 4.975e-11,
-  "obj_size_kb": 111.76
+  "max_score_diff": 5e-11,
+  "obj_size_kb": 165.41
 }

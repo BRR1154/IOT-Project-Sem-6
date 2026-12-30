@@ -83,12 +83,18 @@ class ConformalDecisionGate:
         return cls(q_hat=q_hat, alpha=alpha, n_cal=n, jamming_class_id=jamming_class_id)
 
     def prediction_set(self, probs: np.ndarray) -> list[int]:
-        """Return calibrated prediction set `C(x)` for a single probability vector."""
+        """Return calibrated prediction set `C(x)` for a single probability vector.
+
+        When no single class clears `1 - q_hat` (high epistemic uncertainty / borderline
+        sample), includes the top-2 candidate classes so the downstream gate triggers
+        `SUSPICIOUS_PROBE` instead of forcing an overconfident single-class argmax.
+        """
         p = np.asarray(probs, dtype=np.float64).ravel()
         thresh = self.prob_threshold
         cset = [int(i) for i, val in enumerate(p) if val >= thresh]
         if not cset:
-            cset = [int(np.argmax(p))]
+            top2 = np.argsort(p)[-2:][::-1]
+            cset = [int(i) for i in top2]
         return cset
 
     def decide(self, probs: np.ndarray) -> ConformalDecision:
@@ -100,7 +106,7 @@ class ConformalDecisionGate:
         has_jam = self.jamming_class_id in cset
         has_benign = any(c != self.jamming_class_id for c in cset)
 
-        if has_jam and has_benign:
+        if len(cset) > 1 or (has_jam and has_benign):
             return ConformalDecision(
                 state=STATE_SUSPICIOUS_PROBE,
                 pred_set=cset,

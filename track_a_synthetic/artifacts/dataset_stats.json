@@ -1,20 +1,31 @@
 {
-  "scenarios_total": 160,
-  "scenarios_passed": 160,
-  "raw_rows": 15468,
+  "scenarios_total": 200,
+  "scenarios_passed": 200,
+  "raw_rows": 36000,
   "rejected_rows": 0,
-  "clean_rows": 15468,
-  "train_rows": 10721,
-  "val_rows": 2309,
-  "test_rows": 2438,
+  "clean_rows": 36000,
+  "train_rows": 25020,
+  "val_rows": 5220,
+  "test_rows": 5760,
   "overlap_check_passed": true,
   "engines_used": [
     "sionna-rt"
   ],
+  "scenario_variant_counts": {
+    "benign_pir": 21,
+    "desk_bump": 17,
+    "jamming_low_jsr_stealth": 13,
+    "jamming_mobility_compound": 9,
+    "jamming_pir_evasion": 16,
+    "jamming_standard": 13,
+    "mobility_standard": 42,
+    "normal_clean": 15,
+    "shadowing_standard": 54
+  },
   "class_counts": {
-    "Normal_Static": 3240,
-    "Device_Mobility": 4200,
-    "Human_Shadowing": 3708,
-    "Confirmed_Jamming": 4320
+    "Normal_Static": 15661,
+    "Device_Mobility": 6300,
+    "Human_Shadowing": 6389,
+    "Confirmed_Jamming": 7650
   }
 }
