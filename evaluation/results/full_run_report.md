@@ -21,6 +21,6 @@
 - **3-Class Jammer Fingerprinting (JSR-invariant):** Accuracy **`0.970`**, Macro-F1 **`0.967`** (`constant=0.962`, `intermittent_or_sweeping=0.980`, `reactive=0.976`).
 - **Room-Shift Invariance (`±15 dBm`):** Max accuracy drift **`0.00000`** (**PASS**).
 - **Noise Robustness (`σ = 0, 1, 2, 3, 5 dB`):** `0.982 / 0.958 / 0.908 / 0.834 / 0.476` (`JamRec=1.000` at every `σ`).
-- **Compact TinyML C99 (`model_lgbm.h`):** `100.00%` parity, max score diff `5.00e-11`, **`.o` size `165.41 KB`** (`< 180 KB`).
+- **Compact TinyML C99 (`model_lgbm.h`):** `n_estimators=15`, `max_depth=3`, `num_leaves=7` → `98.33%` acc / `1.000` JamRec / `0.000` FPR, `100.00%` parity, max score diff `4.99e-11`, **`.o` size `65.08 KB`** (`< 180 KB`, header `49.48 KB`).
 - **Tests & Demo:** **`38/38 passed`** (`11.65 s`), `demo_review1` **PASS** (5/5 scenarios + 19-record chain + 1-bit tamper check).
 - **Hardware Bench Photo:** [`docs/assets/esp32_dual_i2c_bench.png`](../../docs/assets/esp32_dual_i2c_bench.png).

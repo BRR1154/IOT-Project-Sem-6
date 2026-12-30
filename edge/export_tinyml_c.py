@@ -43,10 +43,10 @@ def train_compact_lgbm(
     artifacts_dir: Path = ARTIFACTS_DIR,
     out_model_path: Path = COMPACT_MODEL_PATH,
     *,
-    n_estimators: int = 25,
-    max_depth: int = 4,
-    num_leaves: int = 10,
-    learning_rate: float = 0.15,
+    n_estimators: int = 15,
+    max_depth: int = 3,
+    num_leaves: int = 7,
+    learning_rate: float = 0.22,
     seed: int = 42,
 ) -> tuple[Path, dict]:
     """Train a Flash-safe compact LightGBM model for ESP32 standalone deployment."""
