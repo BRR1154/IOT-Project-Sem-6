@@ -5,7 +5,7 @@ rootdir: /home/antigravity/BRR1154/IOT-Project-Sem-6
 configfile: pyproject.toml
 testpaths: tests
 plugins: Faker-20.1.0, huggingface_hub-2.8.0, anyio-4.16.0, platformdirs-4.16.0
-collecting ... collected 33 items
+collecting ... collected 34 items
 
 tests/test_ablation.py::test_ablation_outputs_exist_and_pass PASSED
 tests/test_conformal_gate.py::test_conformal_3way_operational_states PASSED
@@ -25,7 +25,7 @@ tests/test_schema_and_hardware.py::test_mock_hal_eeprom_and_adaptive_channel_hop
 tests/test_schema_and_hardware.py::test_no_tensorflow_or_illegal_tx_references PASSED
 tests/test_schema_and_hardware.py::test_physics_validator_rejects_impossible_rows PASSED
 tests/test_schema_and_hardware.py::test_strict_causality_no_future_peeking PASSED
-tests/test_tinyml_parity.py::test_tinyml_c_header_parity_and_flash_size TinyML C99 parity=100.00% | max_score_diff=5.00e-11 | obj_size=455.02 KB
+tests/test_tinyml_parity.py::test_tinyml_c_header_parity_and_flash_size TinyML C99 (track_a_lgbm_compact.joblib) parity=100.00% | max_score_diff=4.97e-11 | obj_size=111.76 KB
 PASSED
 tests/test_track_a_physics.py::test_2412_mhz_half_wavelength PASSED
 tests/test_track_a_physics.py::test_normal_static_vs_device_mobility_imu_coupling PASSED
@@ -42,5 +42,6 @@ tests/test_track_b_pipeline.py::test_context_gate_quiet_confirm_1_5s_triggers_ho
 tests/test_track_b_pipeline.py::test_context_gate_pir_timeout_anti_evasion_attack PASSED
 tests/test_virtual_probe.py::test_sweeping_refiner_upgrades_sequential_multichannel_drops PASSED
 tests/test_virtual_probe.py::test_virtual_esp32_probe_drives_pi3_runtime PASSED
+tests/test_virtual_probe.py::test_esp32_standalone_capture_parser PASSED
 
-============================= 33 passed in 31.36s ==============================
+============================= 34 passed in 12.33s ==============================

@@ -14,8 +14,8 @@ echo "=== [1/8] Generating Track A synthetic dataset (Sionna RT + NeMo Data Desi
 echo "=== [2/8] Training Track A edge models (RF, LightGBM, PyTorch MLP -> ONNX, 3-class Jammer, Conformal) ==="
 "$PY" -m track_a_synthetic.train_track_a | tee "$OUT_DIR/track_a_train_output.txt"
 
-echo "=== [3/8] Exporting TinyML C99 header (model_lgbm.h) for Standalone ESP32 ==="
-"$PY" -m edge.export_tinyml_c | tee "$OUT_DIR/tinyml_export.json"
+echo "=== [3/8] Exporting compact Flash-safe TinyML C99 header (model_lgbm.h) for Standalone ESP32 ==="
+"$PY" -m edge.export_tinyml_c --compact | tee "$OUT_DIR/tinyml_export.json"
 
 echo "=== [4/8] Checking public RF dataset staging & preparing/training Track B ==="
 "$PY" -m track_b_decision_based.download_public_rf --skip-network | tee "$OUT_DIR/public_rf_staging.json"

@@ -205,14 +205,21 @@ class ContextGateEngine:
         else:
             self._quiet_elapsed_s += dt
 
-        # Rule 1: Below RF anomaly threshold -> Normal_Static
+        # Rule 1: Below RF anomaly threshold -> reflect physical 4-class context cleanly
+        # (never triggers mitigation, while accurately reporting mobility / human presence).
         if rf_anomaly_prob < cfg.rf_prob_threshold:
             self._anomaly_start_s = None
+            if imu_moving:
+                lbl, reason = LABEL_DEVICE_MOBILITY, "imu_moving_rf_normal"
+            elif pir_active:
+                lbl, reason = LABEL_HUMAN_SHADOWING, "pir_active_rf_normal"
+            else:
+                lbl, reason = LABEL_NORMAL_STATIC, "rf_normal"
             return GateDecision(
-                label=LABEL_NORMAL_STATIC,
-                label_name=CLASS_ID_TO_NAME[LABEL_NORMAL_STATIC],
+                label=lbl,
+                label_name=CLASS_ID_TO_NAME[lbl],
                 suppressed=False,
-                reason="rf_normal",
+                reason=reason,
                 rf_anomaly_prob=float(rf_anomaly_prob),
                 anomaly_duration_s=0.0,
                 quiet_duration_s=self._quiet_elapsed_s,

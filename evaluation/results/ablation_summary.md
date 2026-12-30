@@ -5,10 +5,10 @@ Evaluated on **2438** held-out 10 Hz windows across **25** unseen scenarios (str
 
 | System | Accuracy | Macro-F1 | Jamming Recall | FPR (Mobility) | FPR (Shadowing) | FPR (Mob+Shad) | Mean Latency (CPU) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Tier 1: RSSI Threshold | 0.274 | 0.190 | 0.513 | 0.358 | 0.621 | 0.482 | 0.000 ms |
-| Tier 2: RF-Only ML (pytorch_mlp_onnx) | 0.443 | 0.354 | 1.000 | 0.000 | 0.000 | 0.000 | 0.384 ms |
-| Tier 3A: Track A Multimodal (pytorch_mlp_onnx) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.369 ms |
-| Tier 3B: Track B Hybrid (RF+Gate) | 0.414 | 0.338 | 0.883 | 0.000 | 0.000 | 0.000 | 0.400 ms |
+| Tier 1: RSSI Threshold | 0.274 | 0.190 | 0.513 | 0.358 | 0.621 | 0.482 | 0.001 ms |
+| Tier 2: RF-Only ML (pytorch_mlp_onnx) | 0.443 | 0.354 | 1.000 | 0.000 | 0.000 | 0.000 | 0.535 ms |
+| Tier 3A: Track A Multimodal (pytorch_mlp_onnx) | 1.000 | 1.000 | 1.000 | 0.000 | 0.000 | 0.000 | 0.530 ms |
+| Tier 3B: Track B Hybrid (RF+Gate) | 0.971 | 0.972 | 0.883 | 0.000 | 0.000 | 0.000 | 0.443 ms |
 
 ## 3-Class Jammer Fingerprinting + Multi-Channel Sweep Refiner
 - **Single-Channel 3-Class Model (`constant`, `intermittent_or_sweeping`, `reactive`):** Accuracy `0.993` · Macro-F1 `0.993`
